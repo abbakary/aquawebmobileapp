@@ -42,11 +42,17 @@ import {
   TrendingUp,
   ArrowLeftRight,
   LayoutGrid,
-  Home as HomeIcon
+  Home as HomeIcon,
+  Compass,
+  Navigation,
+  LifeBuoy,
+  RotateCcw
 } from 'lucide-react'
 import { useS, ROLES } from './store'
 import { useDevice } from './device'
 import Home from './modules/Home'
+import Fleet from './modules/Fleet'
+import Safety from './modules/Safety'
 import Buy from './modules/Buy'
 import Crew from './modules/Crew'
 import Fuel from './modules/Fuel'
@@ -71,74 +77,91 @@ import Login from './modules/Login'
 import { PWAInstallButton, OfflineIndicator, SyncQueueModal, Modal, Badge } from './ui'
 import { LangToggle } from './i18n'
 
+const CaptainScreen = props => <Safety {...props} mode="captain" />
+
 const MODULE_DEFS = {
-  home: { label: ['Muhtasari wa Biashara', 'Dashboard'], shortLabel: ['Nyumbani', 'Home'], icon: LayoutDashboard, component: Home, group: 'analytics' },
-  bi: { label: ['Uchambuzi wa BI & Faida', 'BI & Profit/Loss'], shortLabel: ['BI & Faida', 'BI & P&L'], icon: BarChart3, component: BiDashboard, group: 'analytics' },
-  hq: { label: ['Makao Makuu', 'HQ Multi-Branch'], shortLabel: ['Makao', 'HQ'], icon: Building2, component: Hq, group: 'analytics' },
-  buy: { label: ['Manunuzi ya Samaki', 'Fish Procurement'], shortLabel: ['Manunuzi', 'Purchase'], icon: Scale, component: Buy, group: 'operations', quickAdd: true },
-  crew: { label: ['Wavuvi & Meli', 'Fishermen & Fleet'], shortLabel: ['Wavuvi', 'Fleet'], icon: Anchor, component: Crew, group: 'operations', quickAdd: true },
-  fuel: { label: ['Mafuta & Mikopo', 'Fishing Fuel & Credit'], shortLabel: ['Mafuta', 'Fuel'], icon: FuelIcon, component: Fuel, group: 'operations', quickAdd: true },
-  maintenance: { label: ['Matengenezo ya Boti', 'Fleet Maintenance'], shortLabel: ['Matengenezo', 'Fleet Ops'], icon: Wrench, component: Maintenance, group: 'operations', quickAdd: true },
-  stock: { label: ['Stoo na Mizigo', 'Inventory'], shortLabel: ['Stoo', 'Inventory'], icon: Warehouse, component: Stock, group: 'inventory' },
-  sales: { label: ['Mauzo ya Viwanda', 'Industry Sales'], shortLabel: ['Mauzo', 'Sales'], icon: ShoppingBag, component: Sales, group: 'commercial', quickAdd: true },
-  suppliers: { label: ['Wasambazaji & Wavuvi', 'Suppliers'], shortLabel: ['Wavuvi', 'Suppliers'], icon: Users, component: Suppliers, group: 'commercial', quickAdd: true },
-  quality: { label: ['Ukaguzi wa Ubora', 'Quality Control'], shortLabel: ['Ubora', 'Quality'], icon: ShieldCheck, component: Quality, group: 'operations' },
-  payments: { label: ['Malipo ya Wavuvi', 'Supplier Payments'], shortLabel: ['Malipo', 'Payments'], icon: DollarSign, component: Payments, group: 'commercial', quickAdd: true },
-  transport: { label: ['Usafiri & Usambazaji', 'Transport & Delivery'], shortLabel: ['Usafiri', 'Transport'], icon: Truck, component: Transport, group: 'operations', quickAdd: true },
-  expenses: { label: ['Matumizi & Gharama', 'Expenses & Landed Cost'], shortLabel: ['Matumizi', 'Expenses'], icon: Receipt, component: Expenses, group: 'commercial', quickAdd: true },
-  compliance: { label: ['Vibali vya FiRCIS', 'Compliance & Permits'], shortLabel: ['Vibali', 'Compliance'], icon: FileText, component: Compliance, group: 'governance', quickAdd: true },
-  reports: { label: ['Ripoti & Uchambuzi', 'Reports & Analytics'], shortLabel: ['Ripoti', 'Reports'], icon: BarChart3, component: Reports, group: 'analytics' },
-  audit: { label: ['Kumbukumbu za Ukaguzi', 'Audit Trail'], shortLabel: ['Ukaguzi', 'Audit'], icon: ShieldAlert, component: Audit, group: 'governance' },
-  staff: { label: ['Wafanyakazi & Majukumu', 'Staff & Roles'], shortLabel: ['Wafanyakazi', 'Staff'], icon: UserCheck, component: Staff, group: 'governance', quickAdd: true }
+  home: { label: ['Muhtasari & Udhibiti', 'Dashboard'], shortLabel: ['Nyumbani', 'Dashboard'], icon: LayoutDashboard, component: Home, group: 'dashboard' },
+  fleet: { label: ['Boti, Ramani & Kundi', 'Boats & Fleet'], shortLabel: ['Boti & Ramani', 'Boats & Fleet'], icon: Ship, component: Fleet, group: 'fleet', quickAdd: true },
+  suppliers: { label: ['Vyanzo vya Samaki', 'Fish Sources'], shortLabel: ['Vyanzo', 'Sources'], icon: Users, component: Suppliers, group: 'sources', quickAdd: true },
+  crew: { label: ['Wavuvi & Wahudumu', 'Crew & Fishermen'], shortLabel: ['Wahudumu', 'Crew'], icon: Anchor, component: Crew, group: 'sources', quickAdd: true },
+  buy: { label: ['Manunuzi ya Samaki', 'Procurement'], shortLabel: ['Manunuzi', 'Procurement'], icon: Scale, component: Buy, group: 'procurement', quickAdd: true },
+  quality: { label: ['Ukaguzi wa Ubora', 'Quality Control'], shortLabel: ['Ubora', 'Quality'], icon: ShieldCheck, component: Quality, group: 'procurement' },
+  payments: { label: ['Malipo ya Wavuvi', 'Payments'], shortLabel: ['Malipo', 'Payments'], icon: DollarSign, component: Payments, group: 'procurement', quickAdd: true },
+  fuel: { label: ['Mafuta & Mikopo', 'Fuel & Credit'], shortLabel: ['Mafuta', 'Fuel'], icon: FuelIcon, component: Fuel, group: 'fuel_inv', quickAdd: true },
+  stock: { label: ['Stoo & Vyumba Baridi', 'Inventory'], shortLabel: ['Stoo', 'Inventory'], icon: Warehouse, component: Stock, group: 'fuel_inv' },
+  maintenance: { label: ['Uendeshaji & Matengenezo', 'Operations & Maint.'], shortLabel: ['Uendeshaji', 'Operations'], icon: Wrench, component: Maintenance, group: 'operations', quickAdd: true },
+  expenses: { label: ['Matumizi & Gharama', 'Expenses'], shortLabel: ['Matumizi', 'Expenses'], icon: Receipt, component: Expenses, group: 'operations', quickAdd: true },
+  transport: { label: ['Usafiri & Usambazaji', 'Transport'], shortLabel: ['Usafiri', 'Transport'], icon: Truck, component: Transport, group: 'operations', quickAdd: true },
+  compliance: { label: ['Vibali vya FiRCIS', 'Compliance'], shortLabel: ['Vibali', 'Permits'], icon: FileText, component: Compliance, group: 'operations', quickAdd: true },
+  safety: { label: ['Usalama & Msaada', 'Safety & Assistance'], shortLabel: ['Usalama', 'Safety'], icon: LifeBuoy, component: Safety, group: 'safety', quickAdd: true },
+  captain: { label: ['Skrini ya Nahodha', 'Captain Mobile'], shortLabel: ['Nahodha', 'Captain'], icon: Compass, component: CaptainScreen, group: 'safety' },
+  sales: { label: ['Mauzo & Wateja', 'Sales & Customers'], shortLabel: ['Mauzo', 'Sales'], icon: ShoppingBag, component: Sales, group: 'sales', quickAdd: true },
+  reports: { label: ['Ripoti & Takwimu', 'Reports'], shortLabel: ['Ripoti', 'Reports'], icon: BarChart3, component: Reports, group: 'reports' },
+  bi: { label: ['BI & Faida/Hasara', 'BI & P&L'], shortLabel: ['BI & Faida', 'BI & P&L'], icon: TrendingUp, component: BiDashboard, group: 'dashboard' },
+  hq: { label: ['Makao Makuu', 'HQ Multi-Branch'], shortLabel: ['Makao', 'HQ'], icon: Building2, component: Hq, group: 'dashboard' },
+  audit: { label: ['Kumbukumbu za Ukaguzi', 'Audit Trail'], shortLabel: ['Ukaguzi', 'Audit'], icon: ShieldAlert, component: Audit, group: 'reports' },
+  staff: { label: ['Wafanyakazi & Majukumu', 'Staff & Roles'], shortLabel: ['Wafanyakazi', 'Staff'], icon: UserCheck, component: Staff, group: 'reports', quickAdd: true }
 }
 
 const MODULE_GROUPS = [
-  { id: 'analytics', label: ['Takwimu na Makao', 'Analytics & HQ'], shortGroup: ['Makao', 'HQ & BI'], defaultTab: 'home', items: ['home', 'bi', 'hq', 'reports'] },
-  { id: 'operations', label: ['Uendeshaji', 'Operations'], shortGroup: ['Ziwa', 'Lake Ops'], defaultTab: 'buy', items: ['buy', 'crew', 'fuel', 'maintenance', 'quality', 'transport'] },
-  { id: 'inventory', label: ['Stoo ya Sasa', 'Live Inventory'], shortGroup: ['Stoo', 'Cold Room'], defaultTab: 'stock', items: ['stock'] },
-  { id: 'commercial', label: ['Biashara na Mauzo', 'Commercial & Sales'], shortGroup: ['Biashara', 'Commercial'], defaultTab: 'sales', items: ['sales', 'suppliers', 'payments', 'expenses'] },
-  { id: 'governance', label: ['Vibali na Ukaguzi', 'Compliance & Audit'], shortGroup: ['Usimamizi', 'Governance'], defaultTab: 'compliance', items: ['compliance', 'audit', 'staff'] }
+  { id: 'dashboard', label: ['Dashboard & Udhibiti', 'Dashboard'], shortGroup: ['Udhibiti', 'Control'], defaultTab: 'home', items: ['home', 'bi', 'hq'] },
+  { id: 'fleet', label: ['Boti & Ramani', 'Boats & Fleet'], shortGroup: ['Boti', 'Fleet'], defaultTab: 'fleet', items: ['fleet'] },
+  { id: 'sources', label: ['Vyanzo & Wahudumu', 'Fish Sources'], shortGroup: ['Vyanzo', 'Sources'], defaultTab: 'suppliers', items: ['suppliers', 'crew'] },
+  { id: 'procurement', label: ['Manunuzi & Ubora', 'Procurement'], shortGroup: ['Manunuzi', 'Procure'], defaultTab: 'buy', items: ['buy', 'quality', 'payments'] },
+  { id: 'fuel_inv', label: ['Mafuta & Stoo', 'Fuel & Inventory'], shortGroup: ['Mafuta', 'Fuel/Inv'], defaultTab: 'fuel', items: ['fuel', 'stock'] },
+  { id: 'operations', label: ['Uendeshaji & Usafiri', 'Operations'], shortGroup: ['Kazi', 'Ops'], defaultTab: 'maintenance', items: ['maintenance', 'expenses', 'transport', 'compliance'] },
+  { id: 'safety', label: ['Usalama & Msaada', 'Safety & Assistance'], shortGroup: ['Usalama', 'Safety'], defaultTab: 'safety', items: ['safety', 'captain'] },
+  { id: 'sales', label: ['Mauzo & Wateja', 'Sales & Customers'], shortGroup: ['Mauzo', 'Sales'], defaultTab: 'sales', items: ['sales'] },
+  { id: 'reports', label: ['Ripoti & Ukaguzi', 'Reports'], shortGroup: ['Ripoti', 'Reports'], defaultTab: 'reports', items: ['reports', 'audit', 'staff'] }
 ]
 
 const MOBILE_LAUNCHER_GROUPS = [
   {
+    id: 'fleet_safety',
+    title: ['BOTI, RAMANI & USALAMA', 'FLEET MAP & SAFETY'],
+    items: [
+      { id: 'fleet', tab: 'fleet', label: ['Boti & Ramani', 'Fleet Map'], icon: Ship, card: 'bg-blue-50/90 border-blue-200', color: 'text-[#052d56]' },
+      { id: 'safety', tab: 'safety', label: ['Usalama', 'Safety'], icon: LifeBuoy, card: 'bg-rose-50/90 border-rose-200', color: 'text-rose-700' },
+      { id: 'captain', tab: 'captain', label: ['Nahodha', 'Captain'], icon: Compass, card: 'bg-amber-50/90 border-amber-200', color: 'text-amber-700' },
+      { id: 'crew', tab: 'crew', subTab: 'company', label: ['Wahudumu', 'Crew'], icon: Anchor, card: 'bg-slate-100/85 border-slate-200/80', color: 'text-[#0b3a8c]' },
+    ]
+  },
+  {
     id: 'core',
     title: ['USIMAMIZI WA SAMAKI', 'CORE FISH MANAGEMENT'],
     items: [
-      { id: 'crew', tab: 'crew', subTab: 'company', label: ['Wavuvi', 'Crew'], icon: Ship, card: 'bg-slate-100/85 border-slate-200/80', color: 'text-[#0b3a8c]' },
       { id: 'buy', tab: 'buy', label: ['Manunuzi', 'Purchasing'], icon: ShoppingCart, card: 'bg-blue-50/85 border-blue-100', color: 'text-blue-700' },
-      { id: 'suppliers', tab: 'suppliers', label: ['Wasambazaji', 'Fishermen'], icon: Users, card: 'bg-teal-50/85 border-teal-100', color: 'text-teal-700' },
+      { id: 'suppliers', tab: 'suppliers', label: ['Vyanzo', 'Sources'], icon: Users, card: 'bg-teal-50/85 border-teal-100', color: 'text-teal-700' },
       { id: 'stock', tab: 'stock', label: ['Stoo', 'Storage'], icon: Warehouse, card: 'bg-indigo-50/85 border-indigo-100', color: 'text-indigo-700' },
       { id: 'sales', tab: 'sales', label: ['Mauzo', 'Sales'], icon: Store, card: 'bg-purple-50/85 border-purple-100', color: 'text-purple-700' },
       { id: 'quality', tab: 'quality', label: ['Ubora', 'Quality'], icon: BadgeCheck, card: 'bg-emerald-50/85 border-emerald-100', color: 'text-emerald-700' },
       { id: 'transport', tab: 'transport', label: ['Usafiri', 'Transport'], icon: Truck, card: 'bg-teal-50/75 border-teal-100', color: 'text-emerald-700' },
-      { id: 'payments', tab: 'payments', label: ['Malipo', 'Payments'], icon: Wallet, card: 'bg-amber-50/85 border-amber-100', color: 'text-amber-700' }
+      { id: 'payments', tab: 'payments', label: ['Malipo', 'Payments'], icon: Wallet, card: 'bg-amber-50/85 border-amber-100', color: 'text-amber-700' },
+      { id: 'fuel', tab: 'fuel', subTab: 'issue', label: ['Mafuta', 'Fuel'], icon: FuelIcon, card: 'bg-amber-50/85 border-amber-100', color: 'text-amber-600' },
     ]
   },
   {
     id: 'ops',
     title: ['UENDESHAJI & GHARAMA', 'OPERATIONS & COSTS'],
     items: [
-      { id: 'fuel', tab: 'fuel', subTab: 'issue', label: ['Mafuta', 'Fuel'], icon: FuelIcon, card: 'bg-amber-50/85 border-amber-100', color: 'text-amber-600' },
-      { id: 'boats', tab: 'maintenance', subTab: 'orders', label: ['Boti', 'Boats'], icon: Wrench, card: 'bg-orange-50/85 border-orange-100', color: 'text-orange-700' },
-      { id: 'spares', tab: 'maintenance', subTab: 'spares', label: ['Zana', 'Spares'], icon: Anchor, card: 'bg-cyan-50/85 border-cyan-100', color: 'text-cyan-700' },
+      { id: 'boats', tab: 'maintenance', subTab: 'orders', label: ['Matengenezo', 'Repairs'], icon: Wrench, card: 'bg-orange-50/85 border-orange-100', color: 'text-orange-700' },
+      { id: 'spares', tab: 'maintenance', subTab: 'spares', label: ['Vipuri', 'Spares'], icon: Anchor, card: 'bg-cyan-50/85 border-cyan-100', color: 'text-cyan-700' },
       { id: 'accounts', tab: 'fuel', subTab: 'accounts', label: ['Akaunti', 'Accounts'], icon: Droplets, card: 'bg-emerald-50/85 border-emerald-100', color: 'text-emerald-700' },
-      { id: 'advances', tab: 'crew', subTab: 'financials', label: ['Mikopo', 'Advances'], icon: CreditCard, card: 'bg-rose-50/85 border-rose-100', color: 'text-rose-600' },
-      { id: 'settlements', tab: 'fuel', subTab: 'settlements', label: ['Makato', 'Settlements'], icon: FileSpreadsheet, card: 'bg-sky-50/85 border-sky-100', color: 'text-[#0b3a8c]' }
+      { id: 'settlements', tab: 'fuel', subTab: 'settlements', label: ['Makato', 'Settlements'], icon: FileSpreadsheet, card: 'bg-sky-50/85 border-sky-100', color: 'text-[#0b3a8c]' },
+      { id: 'expenses', tab: 'expenses', label: ['Matumizi', 'Expenses'], icon: Receipt, card: 'bg-purple-50/85 border-purple-100', color: 'text-purple-600' },
+      { id: 'compliance', tab: 'compliance', label: ['Vibali', 'Licences'], icon: FileText, card: 'bg-rose-50/85 border-rose-100', color: 'text-rose-600' },
     ]
   },
   {
     id: 'leadership',
     title: ['UONGOZI & TAKWIMU', 'LEADERSHIP & ANALYTICS'],
     items: [
+      { id: 'home', tab: 'home', label: ['Nyumbani', 'Home'], icon: HomeIcon, card: 'bg-blue-50/85 border-blue-100', color: 'text-[#0b3a8c]' },
       { id: 'hq', tab: 'hq', label: ['Makao', 'HQ'], icon: Building2, card: 'bg-slate-100/85 border-slate-200/80', color: 'text-[#052d56]' },
       { id: 'bi', tab: 'bi', label: ['BI & Faida', 'BI & P&L'], icon: TrendingUp, card: 'bg-sky-50/85 border-sky-100', color: 'text-blue-700' },
-      { id: 'expenses', tab: 'expenses', label: ['Matumizi', 'Expenses'], icon: Receipt, card: 'bg-purple-50/85 border-purple-100', color: 'text-purple-600' },
       { id: 'reports', tab: 'reports', label: ['Ripoti', 'Reports'], icon: BarChart3, card: 'bg-emerald-50/85 border-emerald-100', color: 'text-emerald-700' },
-      { id: 'compliance', tab: 'compliance', label: ['Vibali', 'Licences'], icon: FileText, card: 'bg-rose-50/85 border-rose-100', color: 'text-rose-600' },
       { id: 'audit', tab: 'audit', label: ['Ukaguzi', 'Audit'], icon: ShieldAlert, card: 'bg-slate-100/85 border-slate-200/80', color: 'text-slate-700' },
       { id: 'staff', tab: 'staff', label: ['Wafanyakazi', 'Staff'], icon: UserCheck, card: 'bg-violet-50/85 border-violet-100', color: 'text-violet-700' },
-      { id: 'home', tab: 'home', label: ['Nyumbani', 'Home'], icon: HomeIcon, card: 'bg-blue-50/85 border-blue-100', color: 'text-[#0b3a8c]' }
     ]
   }
 ]
@@ -146,7 +169,8 @@ const MOBILE_LAUNCHER_GROUPS = [
 export default function App() {
   const {
     s, T, B, me, x, ses, lang, setLang, t,
-    isOnline, isSlowNetwork, lowBandwidthMode, pendingSyncCount, syncing, syncNow
+    isOnline, isSlowNetwork, lowBandwidthMode, pendingSyncCount, syncing, syncNow,
+    isDemo, demoOffline, setDemoOffline,
   } = useS()
   const device = useDevice()
 
@@ -222,11 +246,13 @@ export default function App() {
   const soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)
   const pendingQcBatches = (s.batches || []).filter(b => b.st === 'pending')
   const expiringPermits = (s.comp || []).filter(c => c.exp < soon)
+  const openSafetyIncidents = (s.safetyIncidents || []).filter(i => i.status !== 'Closed' && i.status !== 'Cancelled')
   const badges = {
     quality: pendingQcBatches.length,
-    compliance: expiringPermits.length
+    compliance: expiringPermits.length,
+    safety: openSafetyIncidents.length
   }
-  const totalAlerts = badges.quality + badges.compliance + (pendingSyncCount > 0 ? 1 : 0)
+  const totalAlerts = badges.quality + badges.compliance + badges.safety + (pendingSyncCount > 0 ? 1 : 0)
 
   const out = () => {
     setMoreOpen(false)
@@ -484,7 +510,7 @@ export default function App() {
           </div>
 
           <div className="hidden xl:flex top-module-tabs">
-            {MODULE_GROUPS.map(g => {
+            {MODULE_GROUPS.slice(0, 7).map(g => {
               const isActive = activeGroup === g.id
               return (
                 <button
@@ -492,26 +518,62 @@ export default function App() {
                   onClick={() => changeTab(g.defaultTab)}
                   className={`top-module-tab ${isActive ? 'active' : ''}`}
                 >
-                  <span>{t(g.label[0], g.label[1])}</span>
+                  <span>{t(g.shortGroup[0], g.shortGroup[1])}</span>
                 </button>
               )
             })}
           </div>
 
           <div className="header-right">
+            {isDemo && (
+              <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-blue-50 border border-blue-200 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextUser = me.username === 'captain' ? 'manager' : 'captain'
+                    x.switchDemoRole(nextUser)
+                    changeTab(nextUser === 'captain' ? 'captain' : 'home')
+                  }}
+                  className="font-bold text-blue-900 hover:underline px-1"
+                  title={t('Badilisha kati ya Meneja na Nahodha', 'Switch between Manager Control Room & Captain Mobile')}
+                >
+                  {me.username === 'captain' ? t('Meneja?', 'Manager View?') : t('Simu ya Nahodha', 'Captain View')}
+                </button>
+                <span className="text-blue-300">|</span>
+                <button
+                  type="button"
+                  onClick={() => setDemoOffline(v => !v)}
+                  className={`font-bold px-1.5 py-0.5 rounded ${
+                    demoOffline ? 'bg-amber-200 text-amber-950' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {demoOffline ? t('Offline Sim: ON', 'Sim Offline: ON') : t('Jaribu Offline', 'Sim Offline')}
+                </button>
+                <span className="text-blue-300">|</span>
+                <button
+                  type="button"
+                  onClick={() => x.resetDemo()}
+                  title={t('Rudisha data za majaribio', 'Reset sample demo data')}
+                  className="text-slate-500 hover:text-blue-800 p-0.5"
+                >
+                  <RotateCcw size={13} />
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => (pendingSyncCount > 0 && isOnline ? syncNow() : setNotifOpen(true))}
+              onClick={() => (pendingSyncCount > 0 && isOnline && !demoOffline ? syncNow() : setNotifOpen(true))}
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold shrink-0 transition ${
-                !isOnline
+                (!isOnline || demoOffline)
                   ? 'bg-amber-50 border-amber-200 text-amber-800'
                   : isSlowNetwork
                     ? 'bg-sky-50 border-sky-200 text-sky-800'
                     : 'bg-emerald-50 border-emerald-200 text-emerald-700'
               }`}
             >
-              {isOnline ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {!isOnline
+              {(isOnline && !demoOffline) ? <Wifi size={12} /> : <WifiOff size={12} />}
+              {(!isOnline || demoOffline)
                 ? t('Nje ya Mtandao', 'Offline')
                 : pendingSyncCount > 0
                   ? `${pendingSyncCount} ${t('Zinasubiri', 'Queued')}`
@@ -548,7 +610,7 @@ export default function App() {
           <ActiveComponent go={changeTab} />
         </main>
 
-        {/* Mobile Bottom Navigation (< 768px, Distinct Mobile App Icons) */}
+        {/* Mobile Bottom Navigation (< 768px — Quick Access to Dashboard, Fleet Map, Procurement, Safety & Apps) */}
         <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
           <button
             type="button"
@@ -558,6 +620,16 @@ export default function App() {
             <HomeIcon size={20} strokeWidth={currentTab === 'home' ? 2.4 : 1.9} />
             <span>{t('Nyumbani', 'Home')}</span>
           </button>
+          {isAllowed('fleet') && (
+            <button
+              type="button"
+              onClick={() => changeTab('fleet')}
+              className={`mobile-nav-btn ${currentTab === 'fleet' ? 'active' : ''}`}
+            >
+              <Ship size={20} strokeWidth={currentTab === 'fleet' ? 2.4 : 1.9} />
+              <span>{t('Boti/Ramani', 'Fleet Map')}</span>
+            </button>
+          )}
           {isAllowed('buy') && (
             <button
               type="button"
@@ -568,24 +640,19 @@ export default function App() {
               <span>{t('Manunuzi', 'Purchase')}</span>
             </button>
           )}
-          {isAllowed('stock') && (
+          {isAllowed('safety') && (
             <button
               type="button"
-              onClick={() => changeTab('stock')}
-              className={`mobile-nav-btn ${currentTab === 'stock' ? 'active' : ''}`}
+              onClick={() => changeTab(me.username === 'captain' ? 'captain' : 'safety')}
+              className={`mobile-nav-btn ${(currentTab === 'safety' || currentTab === 'captain') ? 'active' : ''}`}
             >
-              <Warehouse size={20} strokeWidth={currentTab === 'stock' ? 2.4 : 1.9} />
-              <span>{t('Stoo', 'Inventory')}</span>
-            </button>
-          )}
-          {isAllowed('sales') && (
-            <button
-              type="button"
-              onClick={() => changeTab('sales')}
-              className={`mobile-nav-btn ${currentTab === 'sales' ? 'active' : ''}`}
-            >
-              <Store size={20} strokeWidth={currentTab === 'sales' ? 2.4 : 1.9} />
-              <span>{t('Mauzo', 'Sales')}</span>
+              <LifeBuoy size={20} strokeWidth={(currentTab === 'safety' || currentTab === 'captain') ? 2.4 : 1.9} />
+              <span>{me.username === 'captain' ? t('Nahodha', 'Captain') : t('Usalama', 'Safety')}</span>
+              {openSafetyIncidents.length > 0 && (
+                <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">
+                  {openSafetyIncidents.length}
+                </span>
+              )}
             </button>
           )}
           <button
@@ -780,6 +847,39 @@ export default function App() {
                     </button>
                   </div>
 
+                  {isDemo && (
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextUser = me.username === 'captain' ? 'manager' : 'captain'
+                          x.switchDemoRole(nextUser)
+                          changeTab(nextUser === 'captain' ? 'captain' : 'home')
+                          setMoreOpen(false)
+                        }}
+                        className="p-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold text-[11px]"
+                      >
+                        {me.username === 'captain' ? t('Meneja', 'Manager') : t('Nahodha', 'Captain')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDemoOffline(v => !v)}
+                        className={`p-2 rounded-xl border font-bold text-[11px] ${
+                          demoOffline ? 'bg-amber-100 border-amber-300 text-amber-950' : 'bg-slate-50 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {demoOffline ? t('Offline: ON', 'Sim Off: ON') : t('Test Offline', 'Sim Offline')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { x.resetDemo(); setMoreOpen(false) }}
+                        className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-[11px]"
+                      >
+                        {t('Rudisha Demo', 'Reset Demo')}
+                      </button>
+                    </div>
+                  )}
+
                   <PWAInstallButton />
                 </div>
 
@@ -826,6 +926,20 @@ export default function App() {
                 )}
               </div>
 
+              {openSafetyIncidents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setNotifOpen(false); changeTab('safety') }}
+                  className="w-full text-left p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between"
+                >
+                  <div>
+                    <b className="text-rose-900 block">{openSafetyIncidents.length} {t('Tahadhari za Usalama Ziwani', 'Active Vessel Safety Alerts')}</b>
+                    <span className="text-rose-700">{t('Gusa kufungua Chumba cha Udhibiti & Msaada', 'Tap to open Safety Control Room & Dispatch')}</span>
+                  </div>
+                  <Badge variant="red">SOS</Badge>
+                </button>
+              )}
+
               {pendingQcBatches.length > 0 && (
                 <button
                   type="button"
@@ -854,7 +968,7 @@ export default function App() {
                 </button>
               )}
 
-              {pendingQcBatches.length === 0 && expiringPermits.length === 0 && pendingSyncCount === 0 && (
+              {openSafetyIncidents.length === 0 && pendingQcBatches.length === 0 && expiringPermits.length === 0 && pendingSyncCount === 0 && (
                 <div className="p-5 text-center text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                   {t('Hakuna arifa mpya kwa sasa.', 'No urgent alerts right now.')}
                 </div>

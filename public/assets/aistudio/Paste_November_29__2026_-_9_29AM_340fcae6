@@ -1,0 +1,583 @@
+FishTrade: Unified Boat, Crew, Operations & Safety Upgrade
+The right approach is not to create another independent location-tracking system alongside your existing boat, fisherman, fuel and operations modules.
+
+Instead, update FishTrade so that all activities related to a boat use the same boat profile, the same crew assignments, the same fuel records, the same location records and the same incident workflow.
+
+For example, when MT-006 runs low on fuel:
+- The captain reports the problem from the boat's mobile screen.
+- FishTrade captures the GPS position and links it to MT-006.
+- The alert appears in the company's control room.
+- The manager opens MT-006 and sees its assigned crew, current trip, fuel history and last known location.
+- The manager records the assistance dispatch.
+- The fuel supplied is recorded through the existing fuel module.
+- The incident is closed using the same assistance record.
+There should be no second fuel form, second crew register, second boat register or duplicate expense entry.
+
+Below is the implementation blueprint for updating the existing system.
+
+1. The unified architecture
+FishTrade Operations
+One connected operational system
+BOAT / MTUBWI PROFILE
+One identity · One operational history · One crew roster
+Crew & Assignments
+
+Wavuvi, captain, crew history
+
+
+Trips & Operations
+
+Departure, fishing, return
+
+
+Fuel Management
+
+Fuel stock, issues, consumption
+
+
+Location & Tracking
+
+GPS, map, offline reports
+
+
+Safety & Incidents
+
+SOS, low fuel, breakdown
+
+
+Assistance
+
+Dispatch, response, resolution
+
+
+Fish Deliveries
+
+Catch, purchase, traceability
+
+
+Accounts & Expenses
+
+Individual balances and costs
+
+
+
+Shared records, permissions, audit trail and reporting
+
+
+The boat is the main operational context. The fisherman remains an individual person with an individual account. Transactions remain recorded in their proper modules but are connected through shared IDs.
+Core rule
+One business event = one authoritative record.
+
+If fuel is issued during an emergency response, the fuel issue must be recorded once in Fuel Management and linked to the assistance incident. Do not create another independent fuel transaction inside Safety & Tracking.
+2. Organize the existing navigation
+Do not put every feature in the sidebar. Organize by business activity, and let users access related information from the selected boat.
+
+I recommend this structure:
+FISHTRADE
+
+Proposed navigation structure
+
+Dashboard
+Company performance and operational alerts
+
+
+Boats & Fleet
+Boats, crew assignments, trips and tracking
+
+
+Fish Sources
+Suppliers, fishermen and external boats
+
+
+Procurement
+Fish purchases, company catch and supplier payments
+
+
+Fuel & Inventory
+Fuel stock, fuel issues and other stock
+
+
+Operations
+Maintenance, food, gear, advances and expenses
+
+
+Safety & Assistance
+Incidents, emergency alerts and rescue coordination
+
+
+Sales & Customers
+Industry customers, sales and dispatch
+
+
+Reports
+Boat, crew, fuel, safety and financial reports
+
+
+Important navigation decisions
+- Move boat-related tracking into the boat profile, while retaining a company-wide Live Fleet view.
+- Safety & Assistance should manage incidents and response coordination, not duplicate fuel, maintenance or crew management.
+- Fuel & Inventory remains the authority for fuel purchases, tank stock, issues and fuel payments.
+- Operations continues to manage boat maintenance, food, fishing gear and advances.
+- Fish Sources continues to manage independent fishermen, external fishermen and supplier companies.
+- Company-managed fishermen are viewed through their assigned boats, with an optional company-wide crew directory.
+3. The unified boat profile
+This is the most important screen to update.
+
+
+
+
+
+
+
+
+crewsmart.co.uk
+
+
+When the user opens a boat, show its key information first:
+- Boat code, name, registration and owner.
+- Landing site and assigned season.
+- Current captain and crew count.
+- Operational status.
+- Current trip, if one is active.
+- Last known GPS position and its age.
+- Fuel status and outstanding safety alerts.
+Then use consistent tabs:
+Tab	Existing or updated function
+Overview	Existing boat details, improved
+Crew	Existing company fishermen and assignments
+Trips	Departure, return, fishing operations
+Fuel	Existing fuel issues and consumption
+Expenses & Maintenance	Existing operational costs and work orders
+Location & Safety	New GPS tracking and incident information
+Fish & Deliveries	Existing catch and delivery records
+Accounts	Existing linked fisherman and boat accounts
+History	Combined assignment, trip, location and incident history
+
+The boat profile is the entry point, not a replacement for the modules that own the actual transactions.
+4. Avoid duplicate forms: one shared form per business event
+This is the most important development rule for your existing application.
+
+Instead of building different forms for the same activity in different modules, establish a shared form and allow other modules to open it with the relevant information already selected.
+Example: One fuel issue form
+Shared form
+Issue Fuel to Boat / Fisherman
+One form used across the entire application- Boat
+- Trip (optional)
+- Fisherman (optional)
+- Fuel type
+- Quantity in litres
+- Unit price
+- Payment or recovery arrangement
+- Approval
+- Notes
+
+Fuel module
+Open the form from Fuel Management.
+
+Boat profile
+Open the same form with MT-006 preselected.
+
+Trip screen
+Open the same form with boat and trip preselected.
+
+Assistance screen
+Open the same form linked to the incident.
+
+
+One form component · One backend endpoint · One fuel transaction
+
+The same principle applies to other business events:
+Business event	One authoritative form	Other modules open it
+Assign fisherman to boat	Crew Assignment	Boat, Crew
+Start or end trip	Trip Form	Boat, Dashboard, Tracking
+Issue fuel	Fuel Issue	Fuel, Boat, Trip, Assistance
+Record maintenance	Maintenance Work Order	Boat, Operations, Assistance
+Record advance	Fisherman Advance	Crew, Accounts, Operations
+Record fish delivery	Delivery / Catch Form	Procurement, Boat, Trip
+Report incident	Safety Incident	Boat, Tracking, Dashboard
+Dispatch assistance	Assistance Dispatch	Incident, Boat, Dashboard
+Record payment	Existing Payment Form	Supplier or Fisherman Account
+
+This is how you avoid different forms slowly developing different rules for the same activity.
+5. New Location & Safety module: what to add
+The new features should be divided into four connected capabilities.
+A. Location & Tracking
+
+New
+
+- GPS location reporting.
+- Boat location history.
+- Live fleet map when connected.
+- Last-known location and GPS accuracy.
+- Offline location reports and synchronization.
+- Optional GPS device integrations.
+  
+  B. Safety Incidents
+  
+  New
+- SOS emergency.
+- Low fuel.
+- Engine or boat breakdown.
+- Boat missing or overdue.
+- Medical or crew-related emergency.
+- Other configurable incident types.
+  
+  C. Assistance & Response
+  
+  New
+- Acknowledge an alert.
+- Assign a responsible manager.
+- Dispatch a support boat.
+- Record assistance fuel or materials.
+- Track response progress.
+- Record arrival and incident resolution.
+  
+  D. Communication & Offline Support
+  
+  New
+- GPS without internet.
+- Offline event queue.
+- SMS fallback when GSM coverage is available.
+- Device connectivity monitoring.
+- Satellite-device integration in a later phase.
+- Simple Swahili voice guidance.
+
+6. Make the fisherman mobile experience extremely simple
+The fisherman should not need to understand latitude, longitude, map pins or GPS settings.
+
+The boat captain or another authorized crew member should open the boat's mobile interface and see something like this:
+
+
+
+
+
+
+
+
+thoondil.en.aptoide.com
+
+
+The main screen should contain:
+- Tuko salama
+- Mafuta yanaisha
+- Boti imeharibika
+- Dharura SOS
+- Tuma eneo langu
+When the user presses one of these options:
+1. Identify the boat and current trip automatically.
+2. Capture GPS coordinates if available.
+3. Record who reported the event.
+4. Record the time and GPS accuracy.
+5. Save it locally if offline.
+6. Transmit it through an available supported communication channel.
+7. Show whether the report was saved, sent, delivered or acknowledged.
+These states must be different. A locally saved report is not the same as an alert received by the company.
+A shared incident form
+Do not create one form for low fuel, another for SOS and another for breakdown.
+
+Use one common incident-reporting component with conditional fields based on incident type.
+
+For example:
+Common fields	Conditional information
+Boat	Fuel remaining for low-fuel incident
+Trip	Engine symptoms for breakdown
+Reporter	Severity for emergency
+Incident type	Crew affected for medical emergency
+GPS position	Additional description
+Captured time	Optional photo or audio
+
+The system can automatically generate an incident reference such as INC-2026-00045.
+7. Company control room
+The manager needs a unified view of all company boats, not separate dashboards for tracking, fuel alerts and rescue operations.
+
+
+
+
+
+
+
+
+twenty4x.com
+
+
+The main dashboard should combine:
+
+Fleet map
+- Boat locations and location age.
+- Active trips.
+- Last known positions.
+- Boats with weak or missing communications.
+Attention required
+- SOS alerts.
+- Low-fuel reports.
+- Breakdown reports.
+- Overdue boats.
+- Incidents waiting for acknowledgement.
+Response management
+- Assigned response manager.
+- Support boat.
+- Dispatch time.
+- Response status.
+- Estimated arrival, only where calculated from reliable data.
+Quick actions
+- Open boat.
+- Call captain.
+- Acknowledge incident.
+- Dispatch assistance.
+- View fuel record.
+- View trip history.
+The map must use different visual states for live, recent, stale and unavailable positions. Do not let an old position look like a live boat location.
+8. How all the modules work together
+Here is the actual workflow I recommend.
+Example: MT-006 runs out of fuel
+1. Boat & Crew
+   
+   MT-006 has an active trip and four assigned crew members. The system already knows its captain and crew.
+2. Location & Tracking
+   
+   Captain presses Mafuta yanaisha. FishTrade captures the GPS position and records the event.
+3. Safety & Incidents
+   
+   One incident is created and linked to MT-006, its trip and the reporting crew member.
+4. Company Dashboard
+   
+   The manager receives the alert and sees the last known position, location age and incident details.
+5. Assistance
+   
+   Manager assigns a support boat and records dispatch and response progress.
+6. Fuel Management
+   
+   If fuel is delivered, the actual quantity is recorded through the existing fuel issue form, linked to the incident and support operation.
+7. Accounts & Expenses
+   
+   The system records the actual financial transaction and its agreed cost allocation through the existing accounting workflow.
+8. Incident Closure
+   
+   Manager records arrival, assistance outcome, remaining issues and closure approval.
+9. Reports
+   
+   The incident, fuel usage, assistance cost and boat history become available in their respective reports.
+
+One incident, one fuel transaction, one assistance record, linked to the same boat and trip.
+9. Data relationships: extend the existing system, don't rebuild it
+The following is a proposed logical data model. These are not instructions to create all these tables immediately; first map the existing database and reuse equivalent tables.
+#chatgpt-mermaid-_r_v8_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_v8_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_v8_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_v8_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_v8_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_v8_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_v8_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_v8_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_v8_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_v8_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_v8_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_v8_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_v8_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_v8_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_v8_ p{margin:0;}#chatgpt-mermaid-_r_v8_ .entityBox{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_v8_ .relationshipLabelBox{fill:rgb(243, 243, 243);opacity:0.7;background-color:rgb(243, 243, 243);}#chatgpt-mermaid-_r_v8_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-_r_v8_ .labelBkg{background-color:rgba(243, 243, 243, 0.5);}#chatgpt-mermaid-_r_v8_ .edgeLabel{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_v8_ .edgeLabel .label rect{fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_v8_ .edgeLabel .label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_v8_ .edgeLabel .label{fill:rgb(83, 154, 248);font-size:14px;}#chatgpt-mermaid-_r_v8_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_v8_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-_r_v8_ .node rect,#chatgpt-mermaid-_r_v8_ .node circle,#chatgpt-mermaid-_r_v8_ .node ellipse,#chatgpt-mermaid-_r_v8_ .node polygon{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_v8_ .relationshipLine{stroke:rgb(143, 143, 143);stroke-width:1px;fill:none;}#chatgpt-mermaid-_r_v8_ .marker{fill:none!important;stroke:rgb(143, 143, 143)!important;stroke-width:1;}#chatgpt-mermaid-_r_v8_ [data-look=neo].labelBkg{background-color:rgba(243, 243, 243, 0.5);}#chatgpt-mermaid-_r_v8_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_v8_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_v8_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_v8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_v8_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_v8_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_v8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_v8_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_v8_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_v8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_v8_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_v8_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_v8_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}BOATSBOAT_CREW_ASSIGNMENTSFISHERMENTRIPSBOAT_LOCATION_REPORTSSAFETY_INCIDENTSASSISTANCE_ACTIONSFUEL_ISSUESMAINTENANCE_ORDERSFISH_DELIVERIEShasassignedoperatesrecordsreportsexperiencesrelates_toreportsreceivesreceivesconsumesmay_triggerrequiresproduces
+
+
+
+
+
+Recommended new entities, only if not already available
+Entity	Responsibility
+Location reports	Immutable position history
+Tracking devices	Phone and external tracker registrations
+Tracking sessions	Active tracking during trips
+Safety incidents	Common emergency/incident record
+Assistance actions	Dispatch and response history
+Communication attempts	SMS, online delivery and delivery status
+Offline sync metadata	Client IDs, retry and synchronization state
+
+Existing tables such as boats, fishermen, boat_crew_assignments, trips, fuel_issues, maintenance_orders and fish_deliveries should be reused if they already serve these purposes.
+Important data rules
+- All records must respect the tenant and authorized landing site.
+- Store timestamps in UTC and display them in the user's local timezone.
+- Save GPS capture time separately from server-received time.
+- Preserve historical GPS reports; never overwrite them with the newest position.
+- Every offline-created event needs a unique client-generated ID to prevent duplicates during synchronization.
+- Every financial event must link to its existing transaction.
+- An incident cannot automatically deduct fuel or money from a fisherman.
+- A support boat must also be registered and have its own crew and trip records.
+10. Offline-first design for Tanzania's fishing areas
+This must be designed into the existing PWA, not added as an afterthought.
+
+
+
+
+
+
+
+
+gotoneapp.com
+
+
+How the system should behave
+Situation	System behavior
+GPS and internet available	Capture and transmit location
+GPS available, no internet	Save location and incident locally
+Internet returns	Synchronize pending records
+Mobile data unavailable, SMS works	Use supported SMS fallback
+No cellular network	Save locally; use compatible satellite device if available
+Phone battery dies	Use a separate powered tracker if installed
+GPS unavailable	Allow manual area report, clearly marked approximate
+
+Important technical decisions
+For the existing PWA:
+- Geolocation API: obtain phone coordinates.
+- IndexedDB: save pending reports, incident details and location history.
+- Service Worker: cache the application and essential offline screens.
+- Background synchronization: attempt automatic synchronization where supported.
+- MapLibre: render the map when the relevant map data is available.
+- FastAPI: validate and receive synchronized reports.
+- MySQL: preserve the permanent history.
+Do not promise continuous background GPS tracking on a browser-based PWA. Android and iOS can suspend browser activity, particularly when the phone is locked. Use a dedicated tracker or an appropriate native tracking implementation when continuous tracking is required.
+
+Also, downloadable offline map tiles must be supported by the chosen map provider's licensing and storage rules.
+11. One shared emergency and assistance workflow
+The incident form and assistance form should be separate concepts, but connected. An incident describes the problem; an assistance action describes what the company does about it.
+
+For example:
+- INC-2026-00045: MT-006 reports low fuel.
+- AST-2026-00018: Support boat MT-002 dispatched.
+- FUEL-2026-00124: 40 litres issued to the support operation.
+These records reference one another. They should not be collapsed into one large form because they have different approval and lifecycle requirements.
+
+
+
+
+
+
+
+
+adriaportero.com
+
+
+Recommended incident lifecycle:
+Incident status
+Emergency example
+
+1. Reported
+2. Acknowledged
+3. Assigned
+4. Assistance dispatched
+5. Assistance arrived
+6. Resolved
+7. Closed and reviewed
+
+Allow cancellation, duplicate-report handling and escalation with audit history. A user should never be able to silently erase an SOS or a dispatched assistance record.
+12. API organization
+Keep the API organized around business resources. Do not create duplicate endpoints for the same transaction simply because the user opened it from a different screen.
+
+Suggested endpoints to add or extend:
+Endpoint	Purpose
+POST /api/v1/boats/{id}/trips/{trip_id}/locations	Submit a position
+GET /api/v1/boats/{id}/locations	Retrieve boat location history
+GET /api/v1/fleet/locations/latest	Latest known positions across authorized fleet
+POST /api/v1/safety/incidents	Create an incident
+GET /api/v1/safety/incidents	Search and filter incidents
+PATCH /api/v1/safety/incidents/{id}	Update incident status/details
+POST /api/v1/safety/incidents/{id}/acknowledge	Acknowledge incident
+POST /api/v1/safety/incidents/{id}/assistance	Create assistance dispatch
+PATCH /api/v1/assistance/{id}	Update assistance progress
+POST /api/v1/tracking/devices	Register a tracker/device
+POST /api/v1/tracking/sync	Synchronize queued offline events
+
+Existing fuel, payment, maintenance, crew and trip endpoints should remain the authoritative transaction endpoints.
+
+For example, the assistance screen calls the existing fuel issue service with an incident reference. It should not introduce /safety/issue-fuel as a second fuel transaction API.
+13. Implementation order: update before adding
+I would implement this in the following order.
+Phase 1
+Audit and unify existing modules
+- Inspect existing database and APIs.
+- Identify duplicate boat, fisherman, crew and fuel forms.
+- Establish one boat profile.
+- Establish shared trip and crew context.
+- Reuse existing transaction forms.
+
+
+Phase 2
+Update boat and crew experience
+- Boat-first company crew interface.
+- Individual fisherman accounts.
+- Assignment history.
+- Shared trip workflow.
+- Fuel and maintenance access from boat profile.
+
+
+Phase 3
+Build Location & Safety
+- GPS reports.
+- Offline location capture.
+- Location history.
+- One incident form.
+- Company fleet map.
+
+
+Phase 4
+Build Assistance Coordination
+- Incident acknowledgement.
+- Support boat assignment.
+- Dispatch and arrival.
+- Fuel and maintenance integration.
+- Resolution and closure.
+
+
+Phase 5
+Advanced communication and tracking
+- SMS fallback.
+- Tracker integrations.
+- Satellite communication.
+- Fuel sensors, if supported.
+- Automated monitoring and alerts.
+
+
+Do not implement all phases simultaneously. Phase 1 is essential because the new features depend on clean existing records.
+14. Testing checklist before releasing
+The implementation is not complete just because the map displays boats. Test the entire business workflow.
+Release readiness
+0/20
+
+
+
+Boat and crew
+[ ] Selecting a boat displays its assigned captain and crew.
+[ ] Changing a crew assignment preserves the previous assignment history.
+[ ] Each fisherman retains an individual account.
+[ ] A boat can have multiple trips and historical crews.
+
+
+Location and offline
+[ ] GPS works without mobile data.
+[ ] Offline reports remain saved after closing and reopening the application.
+[ ] Reports synchronize when connectivity returns.
+[ ] Duplicate synchronization does not create duplicate incidents.
+[ ] Old positions are clearly labelled with their capture time.
+[ ] GPS accuracy and location source are displayed.
+
+
+Safety and assistance
+[ ] SOS and low-fuel reports create the same standard incident type of record.
+[ ] Managers can acknowledge, assign and dispatch assistance.
+[ ] A support boat can be selected from existing boat records.
+[ ] Fuel supplied during assistance uses the existing fuel transaction form.
+[ ] Incident closure preserves the complete response history.
+
+
+Integration and security
+[ ] Users cannot access boats outside their authorized tenant or site.
+[ ] Financial transactions are not duplicated.
+[ ] Every incident and assistance action has an audit trail.
+[ ] The system works on supported Android and iPhone browsers.
+[ ] Communication failures are visible rather than silently treated as successful.
+
+Reset checklist
+15. Instructions for updating your existing codebase
+Before changing the code, give your development agent these instructions:
+FishTrade development rules
+1. Review the existing frontend, backend, database schema, API routers and forms before making changes.
+2. Produce an inventory of existing boat, fisherman, crew, trip, fuel, expense, maintenance and payment functionality.
+3. Map each proposed feature to its existing module and identify which components, endpoints and tables can be reused.
+4. Do not create duplicate tables, forms, API endpoints or financial transaction logic.
+5. Reuse existing business entities and introduce relationships only where missing.
+6. Create shared forms that can be opened from different modules with relevant fields preselected.
+7. Keep all financial transactions in their authoritative modules.
+8. Implement location reporting, offline synchronization and incident handling as connected capabilities.
+9. Preserve historical data and provide safe database migrations.
+10. Test existing functionality after every major change.
+11. Keep the application responsive for desktop, Android and iPhone.
+12. Support English and Swahili consistently.
+     Copy development instructions
+
+One important limitation: I have organized the architecture based on the FishTrade workflows and location requirements discussed, but I have not inspected your actual source code or database schema. Therefore, the proposed entities and endpoints must be reconciled with your existing implementation before migrations are written.
+What I recommend doing next
+Share your existing FishTrade project ZIP, or at least the database models, API routers and frontend module structure. I can then prepare an exact existing-versus-new implementation map, identifying what to reuse, what to update, and what genuinely needs to be added—before your developer starts changing the application.

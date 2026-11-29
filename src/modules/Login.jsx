@@ -184,39 +184,52 @@ export default function Login({ go }) {
             </button>
           </div>
 
-          {import.meta.env.DEV && (
-            <div className="mt-3 flex flex-col items-center">
+          <div className="mt-3 flex flex-col items-center gap-2">
+            <div className="w-full grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setShowDemo(v => !v)}
-                className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 py-1.5 px-3 rounded-full"
+                onClick={async () => { await x.enterDemo('manager'); go('home') }}
+                className="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
               >
-                {showDemo
-                  ? t('Ficha Akaunti za Majaribio', 'Hide Demo Accounts')
-                  : t('Akaunti za Majaribio (Demo)', 'Quick Demo Credentials')}
+                {t('Demo: Meneja', 'Demo: Manager')}
               </button>
-              {showDemo && (
-                <div className="mt-1.5 w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-2 gap-1.5 text-xs">
-                  {[
-                    { usr: 'owner', pwd: 'password123', en: 'Owner' },
-                    { usr: 'manager', pwd: 'password123', en: 'Manager' },
-                    { usr: 'juma', pwd: 'password123', en: 'Purchasing' },
-                    { usr: 'neema', pwd: 'password123', en: 'Inspector' },
-                  ].map(acc => (
-                    <button
-                      key={acc.usr}
-                      type="button"
-                      onClick={() => { fill(acc.usr, acc.pwd); setShowDemo(false) }}
-                      className="px-2.5 py-2 text-left rounded-lg bg-white border border-slate-200 hover:border-blue-400"
-                    >
-                      <strong className="block text-slate-900">{acc.en}</strong>
-                      <span className="text-[10px] text-slate-500 font-mono">{acc.usr}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={async () => { await x.enterDemo('captain'); go('captain') }}
+                className="min-h-[42px] px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold text-xs"
+              >
+                {t('Demo: Nahodha MT-006', 'Demo: Captain MT-006')}
+              </button>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setShowDemo(v => !v)}
+              className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 py-1 px-3 rounded-full"
+            >
+              {showDemo
+                ? t('Ficha Akaunti za Majaribio', 'Hide Demo Accounts')
+                : t('Jaza Akaunti ya Majaribio', 'Quick Demo Credentials')}
+            </button>
+            {showDemo && (
+              <div className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-3 gap-1.5 text-xs">
+                {[
+                  { usr: 'owner', pwd: 'password123', en: 'Owner' },
+                  { usr: 'manager', pwd: 'password123', en: 'Manager' },
+                  { usr: 'captain', pwd: 'password123', en: 'Captain' },
+                ].map(acc => (
+                  <button
+                    key={acc.usr}
+                    type="button"
+                    onClick={() => { fill(acc.usr, acc.pwd); setShowDemo(false) }}
+                    className="px-2 py-2 text-left rounded-lg bg-white border border-slate-200 hover:border-blue-400"
+                  >
+                    <strong className="block text-slate-900">{acc.en}</strong>
+                    <span className="text-[10px] text-slate-500 font-mono">{acc.usr}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Soft Blue Ocean Wave Bottom Decoration */}
@@ -331,28 +344,38 @@ export default function Login({ go }) {
               </button>
             </div>
 
-            {import.meta.env.DEV && (
-              <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-col gap-2.5 text-xs">
+            <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-col gap-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
                 <b className="text-slate-800 uppercase tracking-wide text-[11px]">
-                  {t('Akaunti za Majaribio (Bofya Kuingia):', 'Demo Credentials (click to fill):')}
+                  {t('Akaunti za Majaribio (Sample Data):', 'Instant Demo Accounts (Sample Data):')}
                 </b>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { usr: 'owner',   pwd: 'password123', sw: 'Mmiliki wa Kampuni', en: 'Company Owner' },
-                    { usr: 'manager', pwd: 'password123', sw: 'Mkurugenzi Mkuu',    en: 'General Manager' },
-                    { usr: 'juma',    pwd: 'password123', sw: 'Afisa Manunuzi',     en: 'Purchasing Officer' },
-                    { usr: 'neema',   pwd: 'password123', sw: 'Mkaguzi wa Ubora',   en: 'Quality Inspector' },
-                  ].map(acc => (
-                    <button key={acc.usr} type="button"
-                      onClick={() => fill(acc.usr, acc.pwd)}
-                      className="p-2 text-left rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition">
-                      <strong className="block text-slate-900">{t(acc.sw, acc.en)}</strong>
-                      <span className="text-[11px] text-slate-500 font-mono">{acc.usr} / {acc.pwd}</span>
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={async () => { await x.enterDemo('captain'); go('captain') }}
+                  className="text-[11px] font-bold text-amber-700 hover:underline"
+                >
+                  {t('Fungua Simu ya Nahodha →', 'Launch Captain Mobile →')}
+                </button>
               </div>
-            )}
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { usr: 'owner',   pwd: 'password123', sw: 'Mmiliki', en: 'Owner' },
+                  { usr: 'manager', pwd: 'password123', sw: 'Meneja',  en: 'Manager' },
+                  { usr: 'captain', pwd: 'password123', sw: 'Nahodha', en: 'Captain' },
+                ].map(acc => (
+                  <button key={acc.usr} type="button"
+                    onClick={async () => {
+                      fill(acc.usr, acc.pwd)
+                      await x.enterDemo(acc.usr)
+                      go(acc.usr === 'captain' ? 'captain' : 'home')
+                    }}
+                    className="p-2 text-left rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition">
+                    <strong className="block text-slate-900">{t(acc.sw, acc.en)}</strong>
+                    <span className="text-[11px] text-slate-500 font-mono">{acc.usr}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="text-center text-xs text-slate-500">
               {t('Unahitaji kusajili kampuni mpya ya samaki?', 'Need to register a new fish trading company?')}{' '}

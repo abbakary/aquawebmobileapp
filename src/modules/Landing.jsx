@@ -12,7 +12,9 @@ import {
   ChevronDown,
   Award,
   WifiOff,
-  Smartphone
+  Smartphone,
+  Navigation,
+  Compass
 } from 'lucide-react'
 import { PLANS, useS } from '../store'
 import { useDevice } from '../device'
@@ -74,7 +76,7 @@ const getFaqs = t => [
 const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 
 export default function Landing({ go: nav }) {
-  const { lang, setLang, t } = useS()
+  const { x, lang, setLang, t } = useS()
   const device = useDevice()
   const [slideIdx, setSlideIdx] = useState(0)
 
@@ -174,14 +176,23 @@ export default function Landing({ go: nav }) {
           <div className="flex flex-col gap-2.5 max-w-[340px] mx-auto">
             <button
               type="button"
-              onClick={() => nav('register')}
+              onClick={async () => { await x.enterDemo('manager'); nav('home') }}
               className="w-full min-h-[50px] rounded-full bg-[#18b8b2] hover:bg-[#149f9a] text-[#042242] font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-lg transition"
             >
-              <span>{t('Anza Sasa', 'Get Started')}</span>
+              <Navigation size={17} />
+              <span>{t('Jaribu Mfumo (Demo)', 'Open Live Demo Fleet')}</span>
               <ArrowRight size={18} />
             </button>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={async () => { await x.enterDemo('captain'); nav('captain') }}
+                className="min-h-[44px] rounded-full bg-amber-400/95 hover:bg-amber-300 text-[#042242] font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
+              >
+                <Compass size={14} />
+                <span>{t('Nahodha MT-006', 'Captain Mobile')}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => nav('login')}
@@ -189,10 +200,20 @@ export default function Landing({ go: nav }) {
               >
                 {t('Ingia Akaunti', 'Sign In')}
               </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => nav('register')}
+                className="min-h-[40px] rounded-full bg-transparent hover:bg-white/10 border border-white/20 text-sky-100 font-semibold text-xs flex items-center justify-center transition"
+              >
+                {t('Sajili Kampuni', 'Create Account')}
+              </button>
               <button
                 type="button"
                 onClick={() => scrollTo('features')}
-                className="min-h-[44px] rounded-full bg-transparent hover:bg-white/10 border border-white/15 text-sky-100 font-semibold text-xs flex items-center justify-center gap-1 transition"
+                className="min-h-[40px] rounded-full bg-transparent hover:bg-white/10 border border-white/15 text-sky-100 font-semibold text-xs flex items-center justify-center gap-1 transition"
               >
                 <span>{t('Vipengele', 'Explore')}</span>
                 <ChevronDown size={14} />
@@ -262,10 +283,10 @@ export default function Landing({ go: nav }) {
               {t('Ingia', 'Sign In')}
             </button>
             <button
-              onClick={() => nav('register')}
-              className="btn-primary text-xs py-2 px-4 shadow-sm"
+              onClick={async () => { await x.enterDemo('manager'); nav('home') }}
+              className="btn-primary text-xs py-2 px-4 bg-[#052d56] hover:bg-[#042242] shadow-sm"
             >
-              {t('Anza Bure', 'Start Free Trial')}
+              <Navigation size={13} /> {t('Jaribu Demo', 'Open Live Demo')}
             </button>
           </div>
         </div>
@@ -301,18 +322,24 @@ export default function Landing({ go: nav }) {
               )}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
-                onClick={() => nav('register')}
+                onClick={async () => { await x.enterDemo('manager'); nav('home') }}
                 className="btn-primary text-sm py-3 px-6 bg-emerald-600 hover:bg-emerald-500 font-bold shadow-lg shadow-emerald-950/40"
               >
-                {t('Fungua Akaunti ya Kampuni', 'Launch Company ERP')} <ArrowRight size={16} />
+                <Navigation size={16} /> {t('Fungua Demo (Control Room)', 'Launch Live Demo Fleet')} <ArrowRight size={16} />
+              </button>
+              <button
+                onClick={async () => { await x.enterDemo('captain'); nav('captain') }}
+                className="btn-secondary text-sm py-3 px-5 bg-amber-400 text-[#042242] border-amber-300 hover:bg-amber-300 font-extrabold"
+              >
+                <Compass size={16} /> {t('Demo ya Nahodha (MT-006)', 'Captain Mobile Demo')}
               </button>
               <button
                 onClick={() => nav('login')}
                 className="btn-secondary text-sm py-3 px-5 bg-slate-900/70 text-white border-white/35 hover:bg-slate-900/90 backdrop-blur-md"
               >
-                {t('Ingia Kwenye Kituo', 'Sign In to Branch')}
+                {t('Ingia', 'Sign In')}
               </button>
             </div>
 

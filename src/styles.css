@@ -824,6 +824,22 @@ body {
   50% { opacity: 0.55; transform: translateX(8%); }
 }
 
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mapBeaconPulse {
+  0% { transform: scale(0.95); opacity: 0.72; }
+  70% { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes sosPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28); }
+  50% { transform: scale(1.012); box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45); }
+}
+
 .animate-hero-pan {
   animation: heroPan 22s ease-in-out infinite;
 }
@@ -837,13 +853,31 @@ body {
   animation: waterShimmer 5.5s ease-in-out infinite;
 }
 
+.animate-fade-slide {
+  animation: fadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.map-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mapBeaconPulse 2.3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.sos-pulse-btn {
+  animation: sosPulse 2.4s ease-in-out infinite;
+}
+
 /* Slow-network or reduced-motion performance mode */
 [data-network="slow"] .animate-hero-pan,
 [data-network="slow"] .animate-swim-nile-perch,
 [data-network="slow"] .animate-water-shimmer,
+[data-network="slow"] .map-beacon-ring,
+[data-network="slow"] .sos-pulse-btn,
 [data-network="offline"] .animate-hero-pan,
 [data-network="offline"] .animate-swim-nile-perch,
-[data-network="offline"] .animate-water-shimmer {
+[data-network="offline"] .animate-water-shimmer,
+[data-network="offline"] .map-beacon-ring,
+[data-network="offline"] .sos-pulse-btn {
   animation: none !important;
 }
 

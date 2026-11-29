@@ -25,10 +25,28 @@ import {
   ChevronRight,
   Fuel as FuelIcon,
   Wrench,
-  Package
+  Package,
+  Navigation,
+  Ship,
+  Compass,
+  LifeBuoy,
+  CheckCircle2,
+  MapPin
 } from 'lucide-react'
-import { useS, stock, supBal, cusBal, supFuelDebt, ROLES, trCost } from '../store'
+import {
+  useS,
+  stock,
+  supBal,
+  cusBal,
+  supFuelDebt,
+  ROLES,
+  trCost,
+  getLatestBoatLocation,
+  getLocationFreshness,
+} from '../store'
 import { f, tzs, fmtT, atOf, FishPhoto, Badge, DetailModal, ViewBtn } from '../ui'
+import FleetMap from '../components/FleetMap'
+import { SafetyIncidentModal, AssistanceDispatchModal } from '../components/SharedForms'
 
 const SPECIES_COLORS = {
   'Nile Perch': '#0284c7',
@@ -136,6 +154,27 @@ export default function Home({ go }) {
   }))
 
   const [viewBatch, setViewBatch] = useState(null)
+  const [showControlMap, setShowControlMap] = useState(true)
+  const [dispatchInc, setDispatchInc] = useState(null)
+  const [incidentModalBoatId, setIncidentModalBoatId] = useState('')
+  const [incidentModalOpen, setIncidentModalOpen] = useState(false)
+
+  const boats = s.boats || []
+  const openIncidents = (s.safetyIncidents || []).filter(i => i.status !== 'Closed' && i.status !== 'Cancelled')
+  const atSeaBoats = boats.filter(b => b.status === 'At Sea' || b.status === 'Assistance Needed' || b.status === 'Support Dispatch')
+  const overdueOrStaleBoats = boats.filter(b => {
+    const loc = getLatestBoatLocation(s, b.id)
+    const fr = getLocationFreshness(loc?.capturedAt, loc?.signalQuality)
+    return fr.state === 'stale' || b.status === 'Overdue'
+  })
+
+  const openBoatProfile = (boatId, tab = 'overview') => {
+    try {
+      sessionStorage.setItem('ft_open_boat', JSON.stringify({ boatId, tab }))
+    } catch {}
+    window.dispatchEvent(new CustomEvent('aquacatch:open-boat', { detail: { boatId, tab } }))
+    go('fleet')
+  }
 
   return (
     <div className="page-body">
@@ -172,6 +211,68 @@ export default function Home({ go }) {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Control Room Quick Attention Card on Mobile */}
+        <div className="mobile-card p-3.5 bg-gradient-to-br from-[#042242] to-[#0b3a8c] text-white border-0 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 block">
+                {t('CHUMBA CHA UDHIBITI · BOTI ZIWANI', 'CONTROL ROOM · LIVE FLEET')}
+              </span>
+              <b className="text-sm text-white block mt-0.5">
+                {atSeaBoats.length} {t('Ziwani', 'At Sea')} · {openIncidents.length} {t('Tahadhari Wazi', 'Open Alerts')}
+              </b>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => go('fleet')}
+                className="px-2.5 py-1.5 rounded-lg bg-[#18b8b2] text-[#042242] text-[11px] font-extrabold inline-flex items-center gap-1"
+              >
+                <Navigation size={12} /> {t('Ramani', 'Map')}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('captain')}
+                className="px-2.5 py-1.5 rounded-lg bg-white/15 text-white text-[11px] font-bold inline-flex items-center gap-1"
+              >
+                <Compass size={12} /> {t('Nahodha', 'Captain')}
+              </button>
+            </div>
+          </div>
+
+          {openIncidents.slice(0, 2).map(inc => {
+            const b = boats.find(x => x.id === inc.boatId)
+            return (
+              <div key={inc.id} className="p-2.5 rounded-xl bg-white/10 border border-white/15 flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <b className="text-amber-300 block truncate">
+                    {inc.ref} · {b?.code || inc.boatId} ({inc.status})
+                  </b>
+                  <span className="text-[11px] text-sky-100 block truncate">
+                    {inc.areaName || b?.landingSite}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openBoatProfile(inc.boatId, 'location')}
+                    className="px-2 py-1 rounded-lg bg-white text-[#042242] text-[10.5px] font-extrabold"
+                  >
+                    {t('Boti', 'Boat')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => go('safety')}
+                    className="px-2 py-1 rounded-lg bg-rose-500 text-white text-[10.5px] font-extrabold"
+                  >
+                    {t('Msaada', 'Assist')}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         {/* This Month Overview — 2x2 Balanced KPI Grid */}
@@ -507,6 +608,138 @@ export default function Home({ go }) {
               <small className="text-[11px] text-slate-500 block truncate">{t('Malori ya tani 1-3', '1-3T insulated trucks')}</small>
             </div>
           </div>
+        </div>
+
+        {/* Company Control Room: Attention Queue + Live Interactive Fleet Map */}
+        <div className="panel p-4 space-y-3 border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+                  {t('CHUMBA CHA UDHIBITI WA KAMPUNI', 'COMPANY CONTROL ROOM')}
+                </span>
+                <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                  {atSeaBoats.length} {t('Ziwani', 'At Sea')} · {overdueOrStaleBoats.length} {t('Muda Umepita', 'Stale/Overdue')} · {openIncidents.length} {t('Matukio Wazi', 'Open Incidents')}
+                </span>
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900 m-0 mt-0.5">
+                {t('Ramani ya Boti & Ufuatiliaji wa Usalama', 'Live Vessel Map & Attention Queue')}
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowControlMap(v => !v)}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                <MapPin size={14} /> {showControlMap ? t('Ficha Ramani', 'Hide Map') : t('Onyesha Ramani', 'Show Map')}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('fleet')}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                <Ship size={14} /> {t('Orodha ya Boti', 'Boats & Fleet')}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('captain')}
+                className="btn-secondary text-xs py-1.5 px-3 border-teal-300 bg-teal-50 text-teal-900 hover:bg-teal-100"
+              >
+                <Compass size={14} /> {t('Skrini ya Nahodha', 'Captain Mobile')}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('safety')}
+                className="btn-primary text-xs py-1.5 px-3 bg-rose-600 hover:bg-rose-700"
+              >
+                <ShieldAlert size={14} /> {t('Kituo cha Usalama', 'Safety Console')} ({openIncidents.length})
+              </button>
+            </div>
+          </div>
+
+          {openIncidents.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {openIncidents.map(inc => {
+                const b = boats.find(x => x.id === inc.boatId)
+                const fr = getLocationFreshness(inc.capturedAt, inc.locationSource === 'None' ? 'None' : 'Strong')
+                return (
+                  <div
+                    key={inc.id}
+                    className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
+                      inc.severity === 'Critical' || inc.type === 'sos'
+                        ? 'bg-rose-50/80 border-rose-200'
+                        : 'bg-amber-50/80 border-amber-200'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-extrabold text-slate-900">{inc.ref}</span>
+                        <Badge variant={inc.severity === 'Critical' ? 'red' : 'amber'}>{inc.status}</Badge>
+                        <span className="text-[11px] font-semibold text-slate-600">
+                          {t(fr.labelSw, fr.labelEn)}
+                        </span>
+                      </div>
+                      <b className="text-slate-900 block mt-0.5 truncate">
+                        {b?.code || b?.regNo} {b?.name} — {inc.areaName || b?.landingSite}
+                      </b>
+                      <span className="text-[11px] text-slate-600 block truncate">
+                        {inc.description || `${inc.type.replace('_', ' ')}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openBoatProfile(inc.boatId, 'location')}
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold hover:bg-slate-50"
+                      >
+                        {t('Boti', 'Boat')}
+                      </button>
+                      {!inc.assistanceId ? (
+                        <button
+                          type="button"
+                          onClick={() => setDispatchInc(inc)}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1"
+                        >
+                          <LifeBuoy size={12} /> {t('Tuma Msaada', 'Dispatch')}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => go('safety')}
+                          className="px-2.5 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-bold"
+                        >
+                          {t('Fuatilia', 'Manage')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {showControlMap && (
+            <FleetMap
+              boats={boats}
+              locationReports={s.locationReports || []}
+              safetyIncidents={s.safetyIncidents || []}
+              boatTrips={s.boatTrips || []}
+              compact
+              onOpenBoatProfile={b => openBoatProfile(b.id, 'location')}
+              onDispatchAssistance={b => {
+                const openForBoat = openIncidents.find(i => i.boatId === b.id)
+                if (openForBoat) {
+                  setDispatchInc(openForBoat)
+                } else {
+                  setIncidentModalBoatId(b.id)
+                  setIncidentModalOpen(true)
+                }
+              }}
+              t={t}
+            />
+          )}
         </div>
 
         {/* Operational Alerts */}
@@ -851,6 +1084,19 @@ export default function Home({ go }) {
           }
         />
       )}
+
+      <AssistanceDispatchModal
+        open={Boolean(dispatchInc)}
+        onClose={() => setDispatchInc(null)}
+        incident={dispatchInc}
+      />
+
+      <SafetyIncidentModal
+        open={incidentModalOpen}
+        onClose={() => setIncidentModalOpen(false)}
+        defaultBoatId={incidentModalBoatId}
+        defaultType="low_fuel"
+      />
     </div>
   )
 }
