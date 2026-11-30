@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Anchor,
   Users,
@@ -18,24 +18,36 @@ import {
   ChevronRight,
   Shield,
   LifeBuoy,
-  Eye
+  Eye,
+  Wallet,
+  ExternalLink
 } from 'lucide-react'
-import { useS, SITES } from '../store'
+import { useS, SITES, getAllLandingSites, supAccountStatement } from '../store'
 import { Modal, Field, Badge, f, tzs, fmtT } from '../ui'
+import FishermanAccountModal, { resolveFishermanAccount } from '../components/FishermanAccountModal'
 
-export default function Crew() {
-  const { s, a, t } = useS()
+export default function Crew({ go }) {
+  const { s, a, t, T } = useS()
+  const allLandingSites = useMemo(() => getAllLandingSites(s, T), [s, T])
   const [tab, setTab] = useState('company') // 'company' | 'independent' | 'financials' | 'boats'
   const [search, setSearch] = useState('')
   const [selectedBoatId, setSelectedBoatId] = useState(s.activeBoatId || (s.boats && s.boats[0]?.id) || '')
 
   // Modals
   const [assignOpen, setAssignOpen] = useState(false)
-  const [kibaluaOpen, setKibaluaOpen] = useState(false);
-  const [selectedSupplier, setSelectedSupplier] = useState(null);
-  const [viewOpen, setViewOpen] = useState(false);
+  const [kibaluaOpen, setKibaluaOpen] = useState(false)
+  const [accountTarget, setAccountTarget] = useState(null)
   const [boatOpen, setBoatOpen] = useState(false)
   const [settleKibalua, setSettleKibalua] = useState(null)
+
+  const openBoatInFleet = (boatId, subTab = 'accounts') => {
+    if (!boatId) return
+    try {
+      sessionStorage.setItem('ft_open_boat', JSON.stringify({ boatId, tab: subTab }))
+    } catch {}
+    window.dispatchEvent(new CustomEvent('aquacatch:open-boat', { detail: { boatId, tab: subTab } }))
+    go?.('fleet')
+  }
 
   useEffect(() => {
     const applySubTab = sub => {
@@ -67,6 +79,7 @@ export default function Crew() {
   // Form states
   const [assignForm, setAssignForm] = useState({
     boatId: selectedBoatId,
+    fisherMode: 'new',
     supId: '',
     fishermanName: '',
     position: 'Crew',
@@ -92,10 +105,15 @@ export default function Crew() {
     name: '',
     code: '',
     regNo: '',
+    captainMode: 'new',
+    captainSupId: '',
     captain: '',
-    engine: 'Yamaha 40HP Enduro',
-    landingSite: SITES[0] || 'Mwanza Main Landing (Kirumba)',
-    boatType: 'FRP (Fiberglass)',
+    captainPhone: '',
+    engine: 'Yamaha 40HP Enduro 2-Stroke',
+    siteMode: 'existing',
+    landingSite: SITES[0] || 'Mwanza (Kirumba Mwaloni)',
+    newLandingSite: '',
+    boatType: 'FRP Insulated Catch Vessel (10m)',
     ownerType: 'Company-managed',
   })
 
@@ -138,16 +156,30 @@ export default function Crew() {
   })
 
   const handleCreateAssignment = () => {
-    if (!assignForm.fishermanName.trim() || !assignForm.boatId) return
+    const existingSup = assignForm.fisherMode === 'existing'
+      ? suppliers.find(sup => sup.id === assignForm.supId)
+      : null
+    const resolvedName = existingSup ? existingSup.name : assignForm.fishermanName.trim()
+    const resolvedPhone = existingSup ? (existingSup.phone || assignForm.phone) : assignForm.phone
+    const resolvedNida = existingSup ? (existingSup.nida || assignForm.nida) : assignForm.nida
+    if (!resolvedName || !assignForm.boatId) return
     const targetBoat = boats.find(b => b.id === assignForm.boatId)
     a.assignBoatCrew({
-      ...assignForm,
+      boatId: assignForm.boatId,
+      supId: existingSup?.id || assignForm.supId || '',
+      fishermanName: resolvedName,
+      position: assignForm.position,
+      accountType: assignForm.accountType,
+      phone: resolvedPhone,
+      nida: resolvedNida,
+      startDate: assignForm.startDate,
       boatName: targetBoat?.name || '',
       boatReg: targetBoat?.regNo || targetBoat?.code || '',
     })
     setAssignOpen(false)
     setAssignForm({
-      boatId: selectedBoatId,
+      boatId: selectedBoatId || boats[0]?.id || '',
+      fisherMode: 'new',
       supId: '',
       fishermanName: '',
       position: 'Crew',
@@ -182,11 +214,31 @@ export default function Crew() {
 
   const handleAddBoat = () => {
     if (!boatForm.name.trim()) return
+    const resolvedSite = (boatForm.siteMode === 'new' ? boatForm.newLandingSite : boatForm.landingSite).trim() || allLandingSites[0] || SITES[0]
+    const existingCap = boatForm.captainMode === 'existing'
+      ? suppliers.find(sup => sup.id === boatForm.captainSupId)
+      : null
+    const captainName = existingCap ? existingCap.name : boatForm.captain.trim()
+    const captainPhone = existingCap ? (existingCap.phone || '') : boatForm.captainPhone.trim()
+    const cleanCode = (boatForm.code || boatForm.regNo || `MT-${String(boats.length + 12).padStart(3, '0')}`).trim()
     a.addBoat({
-      ...boatForm,
-      id: 'boat_' + Date.now(),
-      status: 'Active',
+      name: boatForm.name.trim(),
+      code: cleanCode,
+      regNo: (boatForm.regNo || cleanCode).trim(),
+      captain: captainName,
+      captainPhone,
+      captainId: existingCap?.id || '',
+      ownerId: existingCap?.id || '',
+      engine: boatForm.engine,
+      landingSite: resolvedSite,
+      boatType: boatForm.boatType,
+      ownerType: boatForm.ownerType,
+      crewMembers: captainName ? [`${captainName} (Captain)`] : [],
+      status: 'Operational',
       operationalStatus: 'Ready for Fishing',
+      fuelTankCapacityL: 150,
+      estimatedFuelL: 80,
+      capacityKg: 1500,
       totalKg: 0,
       totalTrips: 0,
     })
@@ -195,10 +247,15 @@ export default function Crew() {
       name: '',
       code: '',
       regNo: '',
+      captainMode: 'new',
+      captainSupId: suppliers[0]?.id || '',
       captain: '',
-      engine: 'Yamaha 40HP Enduro',
-      landingSite: SITES[0] || 'Mwanza Main Landing (Kirumba)',
-      boatType: 'FRP (Fiberglass)',
+      captainPhone: '',
+      engine: 'Yamaha 40HP Enduro 2-Stroke',
+      siteMode: 'existing',
+      landingSite: allLandingSites[0] || SITES[0],
+      newLandingSite: '',
+      boatType: 'FRP Insulated Catch Vessel (10m)',
       ownerType: 'Company-managed',
     })
   }
@@ -215,28 +272,37 @@ export default function Crew() {
 
   return (
     <div className="page-body">
-      {/* Central Hub Navigation Bar: One Point of Control */}
+      {/* Central Hub Navigation Bar: Clean 4-Step Operations Flow */}
       <div className="hidden md:flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-900 text-white rounded-xl shadow-sm mb-1">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-1.5 pl-1">
             <Anchor size={14} /> {t('Kituo Kikuu:', 'Control Hub:')}
           </span>
           <div className="flex items-center gap-1 text-xs">
-            <a
-              href="#/suppliers"
+            <button
+              type="button"
+              onClick={() => go?.('suppliers')}
               className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
             >
-              {t('1. Wasambazaji (Suppliers)', '1. Suppliers')}
-            </a>
+              {t('1. Wasambazaji', '1. Suppliers')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go?.('fleet')}
+              className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
+            >
+              {t('2. Boti & Ramani', '2. Boats & Map')}
+            </button>
             <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white font-bold">
-              {t('2. Wavuvi & Boti (Fishermen & Fleet)', '2. Fishermen & Fleet')}
+              {t('3. Wavuvi & Wahudumu', '3. Crew & Accounts')}
             </span>
-            <a
-              href="#/buy"
+            <button
+              type="button"
+              onClick={() => go?.('buy')}
               className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
             >
-              {t('3. Manunuzi & Mizani (Procurement)', '3. Procurement & Catches')}
-            </a>
+              {t('4. Manunuzi & Mizani', '4. Procurement')}
+            </button>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -262,119 +328,132 @@ export default function Crew() {
             )}
           </p>
         </div>
-        <div className="grid grid-cols-2 md:flex items-center gap-2">
-          <button onClick={() => setBoatOpen(true)} className="btn-secondary text-xs">
-            <Ship size={14} /> {t('Sajili Boti', 'Register Boat')}
+        <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
+          <button onClick={() => setBoatOpen(true)} className="btn-secondary justify-center min-h-[42px] text-xs px-3">
+            <Ship size={14} className="shrink-0" /> <span className="truncate">{t('Sajili Boti', 'Register Boat')}</span>
           </button>
-          <button onClick={() => setKibaluaOpen(true)} className="btn-secondary md:hidden text-xs">
-            <Clock size={14} /> {t('Kibalua Mpya', 'New Kibalua')}
-          </button>
-          <button onClick={() => setAssignOpen(true)} className="hidden md:inline-flex btn-primary text-xs">
-            <Plus size={14} /> {t('Pangia Baharia Kazi', 'Assign Crew Member')}
+          <button onClick={() => setAssignOpen(true)} className="btn-primary justify-center min-h-[42px] text-xs px-3">
+            <Plus size={14} className="shrink-0" /> <span className="truncate">{t('Pangia Baharia', 'Assign Crew')}</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap">
-            <Ship size={22} />
+      {/* KPI Cards (Compact 2x2 on mobile, 4-across on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+            <Ship size={18} />
           </div>
-          <div className="kpi-content">
-            <small>{t('Boti za Kampuni', 'Company Fleet')}</small>
-            <b>{boats.length} <span className="text-xs font-sans text-slate-400">{t('vyombo', 'vessels')}</span></b>
-            <span className="kpi-sub">{t('Zinazofanya kazi mialoni', 'Active fishing operations')}</span>
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap green">
-            <UserCheck size={22} />
-          </div>
-          <div className="kpi-content">
-            <small>{t('Wavuvi wa Kudumu', 'Permanent Crew')}</small>
-            <b>{totalPermanentCrew} <span className="text-xs font-sans text-slate-400">{t('wavuvi', 'fishers')}</span></b>
-            <span className="kpi-sub">{t('Wamepangiwa boti za kampuni', 'Assigned to company boats')}</span>
+          <div className="min-w-0">
+            <small className="text-[11px] font-semibold text-slate-500 block truncate">{t('Boti za Kampuni', 'Company Fleet')}</small>
+            <b className="text-base sm:text-lg font-extrabold text-slate-900 font-mono tabular-nums block leading-tight mt-0.5">
+              {boats.length} <span className="text-[11px] font-sans font-semibold text-slate-400">{t('vyombo', 'vessels')}</span>
+            </b>
+            <span className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">{t('Zinazofanya kazi mialoni', 'Active fishing operations')}</span>
           </div>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap amber">
-            <Clock size={22} />
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <UserCheck size={18} />
           </div>
-          <div className="kpi-content">
-            <small>{t('Vibarua Hai (Kibalua)', 'Casual Day Fishers')}</small>
-            <b>{totalKibaluaActive} <span className="text-xs font-sans text-slate-400">{t('vibarua', 'kibalua')}</span></b>
-            <span className="kpi-sub">{t('Mikataba ya muda mfupi', 'Short-term fishing trips')}</span>
+          <div className="min-w-0">
+            <small className="text-[11px] font-semibold text-slate-500 block truncate">{t('Wavuvi wa Kudumu', 'Permanent Crew')}</small>
+            <b className="text-base sm:text-lg font-extrabold text-slate-900 font-mono tabular-nums block leading-tight mt-0.5">
+              {totalPermanentCrew} <span className="text-[11px] font-sans font-semibold text-slate-400">{t('wavuvi', 'fishers')}</span>
+            </b>
+            <span className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">{t('Wamepangiwa boti', 'Assigned to boats')}</span>
           </div>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap purple">
-            <Users size={22} />
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <Clock size={18} />
           </div>
-          <div className="kpi-content">
-            <small>{t('Wavuvi Huru / Wasambazaji', 'Independent Fishers')}</small>
-            <b>{totalIndependent} <span className="text-xs font-sans text-slate-400">{t('wavuvi', 'suppliers')}</span></b>
-            <span className="kpi-sub">{t('Wanatoa samaki kwa mauzo', 'Independent fish sellers')}</span>
+          <div className="min-w-0">
+            <small className="text-[11px] font-semibold text-slate-500 block truncate">{t('Vibarua Hai', 'Casual Fishers')}</small>
+            <b className="text-base sm:text-lg font-extrabold text-slate-900 font-mono tabular-nums block leading-tight mt-0.5">
+              {totalKibaluaActive} <span className="text-[11px] font-sans font-semibold text-slate-400">{t('vibarua', 'kibalua')}</span>
+            </b>
+            <span className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">{t('Mikataba ya muda mfupi', 'Short-term trips')}</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 shadow-xs min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+            <Users size={18} />
+          </div>
+          <div className="min-w-0">
+            <small className="text-[11px] font-semibold text-slate-500 block truncate">{t('Wavuvi Huru', 'Independent')}</small>
+            <b className="text-base sm:text-lg font-extrabold text-slate-900 font-mono tabular-nums block leading-tight mt-0.5">
+              {totalIndependent} <span className="text-[11px] font-sans font-semibold text-slate-400">{t('wavuvi', 'suppliers')}</span>
+            </b>
+            <span className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">{t('Wanatoa samaki kwa mauzo', 'Independent sellers')}</span>
           </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 gap-4 sm:gap-6 text-sm font-medium overflow-x-auto no-scrollbar">
+      {/* Tabs (2x2 clean grid on mobile, inline segmented bar on desktop — zero clipping) */}
+      <div className="grid grid-cols-2 lg:inline-flex gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-semibold w-full lg:w-fit">
         <button
+          type="button"
           onClick={() => setTab('company')}
-          className={`pb-2.5 px-1 flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-center lg:justify-start gap-1.5 transition ${
             tab === 'company'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-white text-[#052d56] font-bold shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Anchor size={16} /> {t('01 · Wavuvi wa Kampuni', '01 · Company-managed Crew')}
-          <span className="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-mono">
+          <Anchor size={14} className="shrink-0" />
+          <span className="truncate">{t('Wavuvi wa Kampuni', 'Company Crew')}</span>
+          <span className={`text-[10.5px] px-1.5 py-0.5 rounded-full font-mono tabular-nums shrink-0 ${tab === 'company' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200/80 text-slate-700'}`}>
             {crewAssignments.length + kibaluaList.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setTab('independent')}
-          className={`pb-2.5 px-1 flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-center lg:justify-start gap-1.5 transition ${
             tab === 'independent'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-white text-[#052d56] font-bold shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Compass size={16} /> {t('02 · Wavuvi Huru & Wasambazaji', '02 · Independent Fishers')}
-          <span className="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-full font-mono">
+          <Compass size={14} className="shrink-0" />
+          <span className="truncate">{t('Wavuvi Huru', 'Independent')}</span>
+          <span className={`text-[10.5px] px-1.5 py-0.5 rounded-full font-mono tabular-nums shrink-0 ${tab === 'independent' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200/80 text-slate-700'}`}>
             {totalIndependent}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setTab('boats')}
-          className={`pb-2.5 px-1 flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-center lg:justify-start gap-1.5 transition ${
             tab === 'boats'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-white text-[#052d56] font-bold shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Ship size={16} /> {t('Boti za Kampuni (Fleet)', 'Company Fleet')}
-          <span className="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-full font-mono">
+          <Ship size={14} className="shrink-0" />
+          <span className="truncate">{t('Boti za Kampuni', 'Company Fleet')}</span>
+          <span className={`text-[10.5px] px-1.5 py-0.5 rounded-full font-mono tabular-nums shrink-0 ${tab === 'boats' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200/80 text-slate-700'}`}>
             {boats.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setTab('financials')}
-          className={`pb-2.5 px-1 flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-center lg:justify-start gap-1.5 transition ${
             tab === 'financials'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-white text-[#052d56] font-bold shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <DollarSign size={16} /> {t('Mizania & Mikopo ya Wavuvi', 'Accounts & Advances')}
+          <DollarSign size={14} className="shrink-0" />
+          <span className="truncate">{t('Mizania & Mikopo', 'Accounts & Loans')}</span>
         </button>
       </div>
 
@@ -412,16 +491,55 @@ export default function Crew() {
             ))}
           </div>
 
+          {/* Single-Boat Context Strip when viewing one boat */}
+          {selectedBoatId && activeBoat && (
+            <div className="bg-white border border-blue-200 rounded-2xl p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#052d56] text-white flex items-center justify-center shrink-0">
+                  <Ship size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                      {activeBoat.code || activeBoat.regNo}
+                    </span>
+                    <b className="text-sm text-slate-900 truncate">{activeBoat.name}</b>
+                  </div>
+                  <span className="text-[11px] text-slate-500 block mt-0.5 leading-snug break-words">
+                    {t('Nahodha:', 'Captain:')} <b className="text-slate-700">{activeBoat.captain || '—'}</b> · {activeBoat.landingSite || '—'} ·{' '}
+                    {filteredAssignments.filter(c => c.status === 'Active').length} {t('wahudumu hai', 'active crew')} · {filteredKibalua.filter(k => k.status === 'Active').length} {t('vibarua', 'kibalua')}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openBoatInFleet(activeBoat.id, 'accounts')}
+                  className="btn-secondary justify-center min-h-[40px] text-xs py-1.5 px-3 border-blue-200 text-blue-800 hover:bg-blue-50"
+                >
+                  <Wallet size={13} /> <span className="truncate">{t('Akaunti za Boti', 'Boat Accounts')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openBoatInFleet(activeBoat.id, 'overview')}
+                  className="btn-primary justify-center min-h-[40px] text-xs py-1.5 px-3"
+                >
+                  <ExternalLink size={13} /> <span className="truncate">{t('Wasifu wa Boti', 'Boat Profile')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Search bar & Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder={t('Tafuta baharia au nahodha kwa jina, boti, simu...', 'Search crew member by name, boat, phone...')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="input-field pl-10 text-xs"
+                className="input-field !pl-10 text-xs"
               />
             </div>
             <button onClick={() => setKibaluaOpen(true)} className="hidden md:inline-flex btn-secondary text-xs shrink-0">
@@ -431,11 +549,16 @@ export default function Crew() {
 
           {/* Table: Permanent Crew */}
           <div className="card p-0 overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 m-0">
-                {t('Wavuvi na Mabaharia wa Kudumu (Permanent Crew)', 'Permanent Boat Crew & Captains')}
-              </h3>
-              <span className="text-xs text-slate-400 font-mono">{filteredAssignments.length} {t('walioorodheshwa', 'listed')}</span>
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 m-0">
+                  {t('Wavuvi na Mabaharia wa Kudumu (Permanent Crew)', 'Permanent Boat Crew & Captains')}
+                </h3>
+                <span className="text-[11px] text-slate-400">
+                  {t('Bonyeza mvuvi yeyote kufungua akaunti yake kamili', 'Click any fisherman to open their full individual account')}
+                </span>
+              </div>
+              <span className="text-xs text-slate-400 font-mono shrink-0">{filteredAssignments.length} {t('walioorodheshwa', 'listed')}</span>
             </div>
             {/* Mobile Permanent Crew Cards (< md) */}
             <div className="md:hidden p-3 flex flex-col gap-2.5 bg-slate-50/50">
@@ -444,32 +567,61 @@ export default function Crew() {
                   {t('Hakuna baharia aliyepangiwa boti hii bado.', 'No permanent crew assigned to this vessel yet.')}
                 </div>
               ) : (
-                filteredAssignments.map(a => (
-                  <div key={a.id} className="mobile-card flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-800 font-bold flex items-center justify-center text-xs border border-blue-200 shrink-0">
-                          {a.fishermanName.slice(0, 2).toUpperCase()}
+                filteredAssignments.map(asg => {
+                  const acct = resolveFishermanAccount(s, {
+                    assignment: asg,
+                    boatId: asg.boatId,
+                    supId: asg.supId,
+                    name: asg.fishermanName,
+                    phone: asg.phone,
+                    nida: asg.nida,
+                  })
+                  const openAcct = () =>
+                    setAccountTarget({
+                      assignment: asg,
+                      boatId: asg.boatId,
+                      supId: asg.supId,
+                      name: asg.fishermanName,
+                      phone: asg.phone,
+                      nida: asg.nida,
+                    })
+                  return (
+                    <div
+                      key={asg.id}
+                      onClick={openAcct}
+                      className="mobile-card flex flex-col gap-2 cursor-pointer hover:border-blue-300 transition"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-800 font-bold flex items-center justify-center text-xs border border-blue-200 shrink-0">
+                            {asg.fishermanName.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <b className="text-sm text-slate-900 block truncate">{asg.fishermanName}</b>
+                            <span className="text-[11px] font-medium text-blue-600 block">
+                              {asg.position === 'Captain' ? t('Nahodha (Captain)', 'Captain') : `${asg.position || t('Baharia', 'Crew')} · ${asg.rateAgreement || ''}`}
+                            </span>
+                            <span className="text-[11px] text-slate-500 block truncate">
+                              {asg.boatName} · {asg.phone || '-'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <b className="text-sm text-slate-900 block truncate">{a.fishermanName}</b>
-                          <span className="text-[11px] font-medium text-blue-600 block">
-                            {a.position === 'Captain' ? t('Nahodha (Captain)', 'Captain') : t('Baharia (Crew)', 'Crew Member')}
-                          </span>
-                          <span className="text-[11px] text-slate-500 block truncate">
-                            {a.boatName} · {a.phone || '-'}
-                          </span>
+                        <div className="text-right shrink-0">
+                          <Badge variant={asg.status === 'Active' ? 'green' : 'neutral'}>{asg.status}</Badge>
+                          <b className={`font-mono text-xs block mt-1 whitespace-nowrap tabular-nums ${acct.netPersonalBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {tzs(acct.netPersonalBalance)}
+                          </b>
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <Badge variant={a.status === 'Active' ? 'green' : 'neutral'}>{a.status}</Badge>
-                        <b className={`font-mono text-xs block mt-1 ${a.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                          {tzs(a.balance || 0)}
-                        </b>
+                      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <span className="text-slate-400 font-mono">{asg.nida ? `NIDA: ${asg.nida}` : asg.startDate}</span>
+                        <span className="font-bold text-blue-700 inline-flex items-center gap-1">
+                          {t('Fungua Akaunti Kamili', 'Open Full Account')} <ChevronRight size={13} />
+                        </span>
                       </div>
                     </div>
-                  </div>
-                ))
+                  )
+                })
               )}
             </div>
 
@@ -481,62 +633,98 @@ export default function Crew() {
                     <th>{t('Boti Aliyopangiwa', 'Assigned Vessel')}</th>
                     <th>{t('Mawasiliano & NIDA', 'Phone & NIDA')}</th>
                     <th>{t('Tarehe ya Kuanza', 'Start Date')}</th>
-                    <th>{t('Hali ya Kazi', 'Engagement Status')}</th>
-                    <th>{t('Salio la Akaunti', 'Account Balance')}</th>
+                    <th>{t('Hali ya Kazi', 'Status')}</th>
+                    <th className="num">{t('Salio la Akaunti', 'Account Balance')}</th>
+                    <th className="text-right">{t('Akaunti', 'Account')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredAssignments.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="text-center py-8 text-slate-400 text-xs">
+                      <td colSpan={7} className="text-center py-8 text-slate-400 text-xs">
                         {t('Hakuna baharia aliyepangiwa boti hii bado.', 'No permanent crew assigned to this vessel yet.')}
                       </td>
                     </tr>
                   ) : (
-                    filteredAssignments.map(a => (
-                      <tr key={a.id}>
-                        <td>
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-800 font-bold flex items-center justify-center text-xs border border-blue-200 shrink-0">
-                              {a.fishermanName.slice(0, 2).toUpperCase()}
+                    filteredAssignments.map(asg => {
+                      const acct = resolveFishermanAccount(s, {
+                        assignment: asg,
+                        boatId: asg.boatId,
+                        supId: asg.supId,
+                        name: asg.fishermanName,
+                        phone: asg.phone,
+                        nida: asg.nida,
+                      })
+                      const openAcct = () =>
+                        setAccountTarget({
+                          assignment: asg,
+                          boatId: asg.boatId,
+                          supId: asg.supId,
+                          name: asg.fishermanName,
+                          phone: asg.phone,
+                          nida: asg.nida,
+                        })
+                      return (
+                        <tr
+                          key={asg.id}
+                          onClick={openAcct}
+                          className="cursor-pointer hover:bg-blue-50/50 transition"
+                        >
+                          <td>
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-800 font-bold flex items-center justify-center text-xs border border-blue-200 shrink-0">
+                                {asg.fishermanName.slice(0, 2).toUpperCase()}
+                              </div>
+                              <div>
+                                <b className="text-slate-900 block">{asg.fishermanName}</b>
+                                <span className="text-[11px] font-medium text-blue-600">
+                                  {asg.position === 'Captain' ? '⚓ Nahodha (Captain)' : `${asg.position || 'Baharia'}${asg.rateAgreement ? ` · ${asg.rateAgreement}` : ''}`}
+                                </span>
+                              </div>
                             </div>
-                            <div>
-                              <b className="text-slate-900 block">{a.fishermanName}</b>
-                              <span className="text-[11px] font-medium text-blue-600">
-                                {a.position === 'Captain' ? '⚓ Nahodha (Captain)' : 'Baharia (Crew Member)'}
+                          </td>
+                          <td>
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-slate-800 text-xs flex items-center gap-1">
+                                <Ship size={12} className="text-slate-400" /> {asg.boatName}
                               </span>
+                              <span className="font-mono text-[10px] text-slate-400">{asg.boatReg}</span>
                             </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-slate-800 text-xs flex items-center gap-1">
-                              <Ship size={12} className="text-slate-400" /> {a.boatName}
-                            </span>
-                            <span className="font-mono text-[10px] text-slate-400">{a.boatReg}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="flex flex-col font-mono text-xs">
-                            <span className="text-slate-800">{a.phone || '-'}</span>
-                            <span className="text-[10px] text-slate-400">{a.nida ? `NIDA: ${a.nida}` : ''}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="text-xs text-slate-600 font-mono">{a.startDate}</span>
-                        </td>
-                        <td>
-                          <Badge variant={a.status === 'Active' ? 'green' : 'neutral'}>
-                            {a.status}
-                          </Badge>
-                        </td>
-                        <td>
-                          <b className={`font-mono text-xs ${a.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {tzs(a.balance || 0)}
-                          </b>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td>
+                            <div className="flex flex-col font-mono text-xs">
+                              <span className="text-slate-800">{asg.phone || '-'}</span>
+                              <span className="text-[10px] text-slate-400">{asg.nida ? `NIDA: ${asg.nida}` : ''}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="text-xs text-slate-600 font-mono whitespace-nowrap">{asg.startDate}</span>
+                          </td>
+                          <td>
+                            <Badge variant={asg.status === 'Active' ? 'green' : 'neutral'}>
+                              {asg.status}
+                            </Badge>
+                          </td>
+                          <td className="num">
+                            <b className={`font-mono text-xs whitespace-nowrap tabular-nums ${acct.netPersonalBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                              {tzs(acct.netPersonalBalance)}
+                            </b>
+                          </td>
+                          <td className="text-right">
+                            <button
+                              type="button"
+                              onClick={e => {
+                                e.stopPropagation()
+                                openAcct()
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition whitespace-nowrap"
+                            >
+                              {t('Akaunti', 'Account')} <ChevronRight size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })
                   )}
                 </tbody>
               </table>
@@ -545,12 +733,21 @@ export default function Crew() {
 
           {/* Table: Casual Kibalua Fishers */}
           <div className="card p-0 overflow-hidden mt-2">
-            <div className="px-4 py-3 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 m-0 flex items-center gap-1.5">
-                <Clock size={14} className="text-amber-600" />
-                {t('Wavuvi wa Muda / Vibarua (Kibalua Engagements)', 'Casual / Trip Day-Workers (Kibalua)')}
-              </h3>
-              <span className="text-xs text-amber-700 font-mono">{filteredKibalua.length} {t('rekodi', 'records')}</span>
+            <div className="px-4 py-3 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 m-0 flex items-center gap-1.5">
+                  <Clock size={14} className="text-amber-600 shrink-0" />
+                  {t('Wavuvi wa Muda / Vibarua', 'Casual Fishers (Kibalua)')}
+                </h3>
+                <span className="text-[11px] text-amber-700 font-mono">{filteredKibalua.length} {t('rekodi', 'records')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKibaluaOpen(true)}
+                className="md:hidden min-h-[36px] px-3 py-1 rounded-xl bg-amber-500 text-[#042242] text-xs font-bold inline-flex items-center gap-1 shadow-xs whitespace-nowrap"
+              >
+                <Plus size={13} /> {t('Kibalua Mpya', 'New Kibalua')}
+              </button>
             </div>
             {/* Mobile Kibalua Cards (< md) */}
             <div className="md:hidden p-3 flex flex-col gap-2.5 bg-slate-50/50">
@@ -560,9 +757,13 @@ export default function Crew() {
                 </div>
               ) : (
                 filteredKibalua.map(k => {
-                  const netRem = k.remainingPayable || (k.dailyRate * k.durationDays - (k.advancePaid || 0))
+                  const netRem = k.remainingPayable ?? (k.dailyRate * k.durationDays - (k.advancePaid || 0))
                   return (
-                    <div key={k.id} className="mobile-card flex flex-col gap-2">
+                    <div
+                      key={k.id}
+                      onClick={() => setAccountTarget({ kibalua: k, boatId: k.boatId, name: k.fishermanName, phone: k.phone })}
+                      className="mobile-card flex flex-col gap-2 cursor-pointer hover:border-amber-300 transition"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <b className="text-sm text-slate-900 block truncate">{k.fishermanName}</b>
@@ -574,25 +775,39 @@ export default function Crew() {
                           </span>
                         </div>
                         <div className="text-right shrink-0">
-                          <b className="font-mono text-sm text-blue-700 block tabular-nums">{tzs(netRem)}</b>
+                          <b className="font-mono text-sm text-blue-700 block whitespace-nowrap tabular-nums">{tzs(netRem)}</b>
                           <Badge variant={k.status === 'Active' ? 'amber' : 'neutral'}>{k.status}</Badge>
                         </div>
                       </div>
-                      {k.status === 'Active' && (
+                      <div className="flex items-center gap-2 pt-1">
                         <button
-                          onClick={() => {
-                            setSettleKibalua(k)
-                            setKibaluaSettleForm({
-                              finalPayment: String(netRem),
-                              method: 'Cash',
-                              notes: 'Kibalua completion settlement'
-                            })
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation()
+                            setAccountTarget({ kibalua: k, boatId: k.boatId, name: k.fishermanName, phone: k.phone })
                           }}
-                          className="btn-primary text-xs bg-[#18b8b2] hover:bg-[#139c97] w-full"
+                          className="btn-secondary text-xs flex-1"
                         >
-                          <CheckCircle2 size={14} /> {t('Kamilisha Malipo', 'Settle Kibalua')}
+                          <Eye size={13} /> {t('Akaunti', 'Account')}
                         </button>
-                      )}
+                        {k.status === 'Active' && (
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation()
+                              setSettleKibalua(k)
+                              setKibaluaSettleForm({
+                                finalPayment: String(netRem),
+                                method: 'Cash',
+                                notes: 'Kibalua completion settlement'
+                              })
+                            }}
+                            className="btn-primary text-xs bg-[#18b8b2] hover:bg-[#139c97] flex-1"
+                          >
+                            <CheckCircle2 size={14} /> {t('Kamilisha', 'Settle')}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )
                 })
@@ -608,7 +823,7 @@ export default function Crew() {
                     <th>{t('Kipindi & Siku', 'Duration & Days')}</th>
                     <th>{t('Kiwango kwa Siku', 'Daily Rate')}</th>
                     <th>{t('Jumla & Advance', 'Gross & Advance')}</th>
-                    <th>{t('Salio Lililobaki', 'Net Remaining')}</th>
+                    <th className="num">{t('Salio Lililobaki', 'Net Remaining')}</th>
                     <th>{t('Hali', 'Status')}</th>
                     <th className="text-right">{t('Vitendo', 'Action')}</th>
                   </tr>
@@ -621,61 +836,82 @@ export default function Crew() {
                       </td>
                     </tr>
                   ) : (
-                    filteredKibalua.map(k => (
-                      <tr key={k.id}>
-                        <td>
-                          <div>
-                            <b className="text-slate-900 block">{k.fishermanName}</b>
-                            <small className="text-slate-400 font-mono">{k.no || 'KIB-' + k.id.slice(0, 6)}</small>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="text-slate-800 text-xs font-medium">{k.boatName}</span>
-                        </td>
-                        <td>
-                          <div className="text-xs font-mono">
-                            <span>{k.durationDays} {t('siku', 'days')}</span>
-                            <span className="text-[10px] text-slate-400 block">{k.startDate} → {k.endDate}</span>
-                          </div>
-                        </td>
-                        <td className="font-mono text-xs">{tzs(k.dailyRate)}/siku</td>
-                        <td>
-                          <div className="text-xs font-mono">
-                            <span className="text-slate-800 block">{tzs(k.grossPayable || (k.dailyRate * k.durationDays))}</span>
-                            {k.advancePaid > 0 && (
-                              <span className="text-rose-600 text-[10px] block">Adv: -{tzs(k.advancePaid)}</span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <b className="font-mono text-xs text-blue-700">
-                            {tzs(k.remainingPayable || (k.dailyRate * k.durationDays - (k.advancePaid || 0)))}
-                          </b>
-                        </td>
-                        <td>
-                          <Badge variant={k.status === 'Active' ? 'amber' : 'neutral'}>
-                            {k.status}
-                          </Badge>
-                        </td>
-                        <td className="text-right">
-                          {k.status === 'Active' && (
-                            <button
-                              onClick={() => {
-                                setSettleKibalua(k)
-                                setKibaluaSettleForm({
-                                  finalPayment: String(k.remainingPayable || (k.dailyRate * k.durationDays - (k.advancePaid || 0))),
-                                  method: 'Cash',
-                                  notes: 'Kibalua completion settlement'
-                                })
-                              }}
-                              className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
-                            >
-                              <CheckCircle2 size={12} /> {t('Kamilisha Malipo', 'Settle')}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
+                    filteredKibalua.map(k => {
+                      const netRem = k.remainingPayable ?? (k.dailyRate * k.durationDays - (k.advancePaid || 0))
+                      return (
+                        <tr
+                          key={k.id}
+                          onClick={() => setAccountTarget({ kibalua: k, boatId: k.boatId, name: k.fishermanName, phone: k.phone })}
+                          className="cursor-pointer hover:bg-amber-50/40 transition"
+                        >
+                          <td>
+                            <div>
+                              <b className="text-slate-900 block">{k.fishermanName}</b>
+                              <small className="text-slate-400 font-mono">{k.no || 'KIB-' + k.id.slice(0, 6)}</small>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="text-slate-800 text-xs font-medium">{k.boatName}</span>
+                          </td>
+                          <td>
+                            <div className="text-xs font-mono">
+                              <span>{k.durationDays} {t('siku', 'days')}</span>
+                              <span className="text-[10px] text-slate-400 block whitespace-nowrap">{k.startDate} → {k.endDate}</span>
+                            </div>
+                          </td>
+                          <td className="font-mono text-xs whitespace-nowrap">{tzs(k.dailyRate)}/siku</td>
+                          <td>
+                            <div className="text-xs font-mono whitespace-nowrap">
+                              <span className="text-slate-800 block">{tzs(k.grossPayable || (k.dailyRate * k.durationDays))}</span>
+                              {k.advancePaid > 0 && (
+                                <span className="text-rose-600 text-[10px] block">Adv: -{tzs(k.advancePaid)}</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="num">
+                            <b className="font-mono text-xs text-blue-700 whitespace-nowrap tabular-nums">
+                              {tzs(netRem)}
+                            </b>
+                          </td>
+                          <td>
+                            <Badge variant={k.status === 'Active' ? 'amber' : 'neutral'}>
+                              {k.status}
+                            </Badge>
+                          </td>
+                          <td className="text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation()
+                                  setAccountTarget({ kibalua: k, boatId: k.boatId, name: k.fishermanName, phone: k.phone })
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition whitespace-nowrap"
+                              >
+                                {t('Akaunti', 'Account')}
+                              </button>
+                              {k.status === 'Active' && (
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation()
+                                    setSettleKibalua(k)
+                                    setKibaluaSettleForm({
+                                      finalPayment: String(netRem),
+                                      method: 'Cash',
+                                      notes: 'Kibalua completion settlement'
+                                    })
+                                  }}
+                                  className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 whitespace-nowrap"
+                                >
+                                  <CheckCircle2 size={12} /> {t('Kamilisha', 'Settle')}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
                   )}
                 </tbody>
               </table>
@@ -706,23 +942,33 @@ export default function Crew() {
 
           {/* Mobile Independent Fishers (< md) */}
           <div className="md:hidden flex flex-col gap-2.5">
-            {suppliers.filter(s => s.source_type === 'independent' || !s.source_type || s.cat?.toLowerCase().includes('individual')).map(sup => (
-              <div key={sup.id} className="mobile-card flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-800 font-bold flex items-center justify-center text-xs border border-slate-300 shrink-0">
-                    {sup.name.slice(0, 2).toUpperCase()}
+            {suppliers.filter(sup => sup.source_type === 'independent' || !sup.source_type || sup.cat?.toLowerCase().includes('individual')).map(sup => {
+              const stmt = supAccountStatement(s, sup.id)
+              return (
+                <div
+                  key={sup.id}
+                  onClick={() => setAccountTarget({ sup, supId: sup.id, name: sup.name, phone: sup.phone })}
+                  className="mobile-card flex items-center justify-between gap-2.5 cursor-pointer hover:border-blue-300 transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-800 font-bold flex items-center justify-center text-xs border border-slate-300 shrink-0">
+                      {sup.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <b className="text-sm text-slate-900 block truncate">{sup.name}</b>
+                      <span className="text-[11px] text-slate-500 block truncate">{sup.boat || 'MV Furaha'} · {sup.site}</span>
+                      <span className="text-[11px] font-mono text-slate-400">{sup.phone}</span>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <b className="text-sm text-slate-900 block truncate">{sup.name}</b>
-                    <span className="text-[11px] text-slate-500 block truncate">{sup.boat || 'MV Furaha'} · {sup.site}</span>
-                    <span className="text-[11px] font-mono text-slate-400">{sup.phone}</span>
+                  <div className="text-right shrink-0">
+                    <b className={`font-mono text-xs block whitespace-nowrap ${stmt.netBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                      {tzs(stmt.netBalance)}
+                    </b>
+                    <span className="text-[10.5px] font-bold text-blue-700">{t('Akaunti →', 'Account →')}</span>
                   </div>
                 </div>
-                <Badge variant={sup.status === 'Active' ? 'green' : 'neutral'}>
-                  {sup.status || 'Active'}
-                </Badge>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <div className="hidden md:block data-table-wrap">
@@ -734,42 +980,62 @@ export default function Crew() {
                   <th>{t('Boti / Chombo Chake', 'Vessel / Boat')}</th>
                   <th>{t('Mwalo Mkuu', 'Landing Site')}</th>
                   <th>{t('Mawasiliano', 'Phone Contact')}</th>
-                  <th>{t('Hali ya Akaunti', 'Account Status')}</th>
+                  <th className="num">{t('Salio Halisi', 'Net Balance')}</th>
+                  <th className="text-right">{t('Akaunti', 'Account')}</th>
                 </tr>
               </thead>
               <tbody>
-                {suppliers.filter(s => s.source_type === 'independent' || !s.source_type || s.cat?.toLowerCase().includes('individual')).map(sup => (
-                  <tr key={sup.id}>
-                    <td>
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-800 font-bold flex items-center justify-center text-xs border border-slate-300 shrink-0">
-                          {sup.name.slice(0, 2).toUpperCase()}
+                {suppliers.filter(sup => sup.source_type === 'independent' || !sup.source_type || sup.cat?.toLowerCase().includes('individual')).map(sup => {
+                  const stmt = supAccountStatement(s, sup.id)
+                  return (
+                    <tr
+                      key={sup.id}
+                      onClick={() => setAccountTarget({ sup, supId: sup.id, name: sup.name, phone: sup.phone })}
+                      className="cursor-pointer hover:bg-blue-50/40 transition"
+                    >
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-800 font-bold flex items-center justify-center text-xs border border-slate-300 shrink-0">
+                            {sup.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <b className="text-slate-900 block">{sup.name}</b>
+                            <small className="text-slate-400 font-mono">{sup.no || 'SUP-' + sup.id.slice(0, 6)}</small>
+                          </div>
                         </div>
-                        <div>
-                          <b className="text-slate-900 block">{sup.name}</b>
-                          <small className="text-slate-400 font-mono">{sup.no || 'SUP-' + sup.id.slice(0, 6)}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <Badge variant="neutral">
-                        {sup.cat || t('Mvuvi Huru', 'Independent Fisherman')}
-                      </Badge>
-                    </td>
-                    <td>
-                      <span className="text-xs font-semibold text-slate-800">{sup.boat || 'MV Furaha'}</span>
-                    </td>
-                    <td>
-                      <span className="text-xs text-slate-600">{sup.site}</span>
-                    </td>
-                    <td className="font-mono text-xs text-slate-700">{sup.phone}</td>
-                    <td>
-                      <Badge variant={sup.status === 'Active' ? 'green' : 'neutral'}>
-                        {sup.status || 'Active'}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>
+                        <Badge variant="neutral">
+                          {sup.cat || t('Mvuvi Huru', 'Independent Fisherman')}
+                        </Badge>
+                      </td>
+                      <td>
+                        <span className="text-xs font-semibold text-slate-800">{sup.boat || 'MV Furaha'}</span>
+                      </td>
+                      <td>
+                        <span className="text-xs text-slate-600">{sup.site}</span>
+                      </td>
+                      <td className="font-mono text-xs text-slate-700">{sup.phone}</td>
+                      <td className="num font-mono font-bold whitespace-nowrap">
+                        <span className={stmt.netBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}>
+                          {tzs(stmt.netBalance)}
+                        </span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation()
+                            setAccountTarget({ sup, supId: sup.id, name: sup.name, phone: sup.phone })
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition whitespace-nowrap"
+                        >
+                          {t('Fungua Akaunti', 'Account')} <ChevronRight size={12} />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -792,43 +1058,53 @@ export default function Crew() {
                         <span className="text-xs font-mono text-slate-400">{b.code || b.regNo}</span>
                       </div>
                       <Badge variant={b.operationalStatus === 'Ready for Fishing' ? 'green' : 'amber'}>
-                        {b.operationalStatus || 'Active'}
+                        {b.operationalStatus || b.status || 'Active'}
                       </Badge>
                     </div>
 
                     <div className="py-3 flex flex-col gap-2 text-xs">
-                      <div className="flex justify-between text-slate-600">
-                        <span>{t('Nahodha Mkuu:', 'Captain:')}</span>
-                        <b className="text-slate-800">{b.captain || t('Hajateuliwa', 'Unassigned')}</b>
+                      <div className="flex justify-between gap-3 text-slate-600">
+                        <span className="shrink-0">{t('Nahodha Mkuu:', 'Captain:')}</span>
+                        <b className="text-slate-800 text-right">{b.captain || t('Hajateuliwa', 'Unassigned')}</b>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span>{t('Injini:', 'Engine:')}</span>
-                        <span className="font-mono text-slate-700">{b.engine || 'Yamaha 40HP'}</span>
+                      <div className="flex justify-between gap-3 text-slate-600">
+                        <span className="shrink-0">{t('Injini:', 'Engine:')}</span>
+                        <span className="font-mono text-slate-700 text-right">{b.engine || 'Yamaha 40HP'}</span>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span>{t('Kituo cha Mwalo:', 'Landing Base:')}</span>
-                        <span className="text-slate-700">{b.landingSite || b.site}</span>
+                      <div className="flex justify-between gap-3 text-slate-600">
+                        <span className="shrink-0">{t('Kituo cha Mwalo:', 'Landing Base:')}</span>
+                        <span className="text-slate-700 text-right">{b.landingSite || b.site}</span>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span>{t('Jumla ya Samaki:', 'Total Catch:')}</span>
-                        <b className="font-mono text-blue-700">{f(b.totalKg || 0)} kg</b>
+                      <div className="flex justify-between gap-3 text-slate-600">
+                        <span className="shrink-0">{t('Jumla ya Samaki:', 'Total Catch:')}</span>
+                        <b className="font-mono text-blue-700 text-right tabular-nums">{f(b.totalKg || 0)} kg</b>
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-slate-500 font-mono">
                       {bCrew.length} {t('mabaharia', 'crew')} · {bKibalua.length} {t('vibarua', 'kibalua')}
                     </span>
-                    <button
-                      onClick={() => {
-                        setSelectedBoatId(b.id)
-                        setTab('company')
-                      }}
-                      className="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1"
-                    >
-                      {t('Tazama Wavuvi', 'View Crew')} <ChevronRight size={14} />
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openBoatInFleet(b.id, 'accounts')}
+                        className="text-slate-600 hover:text-blue-700 font-semibold"
+                      >
+                        {t('Akaunti', 'Accounts')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBoatId(b.id)
+                          setTab('company')
+                        }}
+                        className="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5"
+                      >
+                        {t('Tazama Wavuvi', 'View Crew')} <ChevronRight size={14} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )
@@ -846,30 +1122,42 @@ export default function Crew() {
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               {t(
-                'Mchanganuo wa posho zilizotolewa kabla ya safari (advances), zana za uvuvi, na gawio lililorejeshwa.',
-                'Record and track voyage advances, gear liability deductions, and net catch compensation.'
+                'Bonyeza jina la baharia yeyote kuona taarifa zake kamili za samaki, mafuta, kibalua na malipo.',
+                'Click any fisherman to inspect their full statement, advances, fuel debt, kibalua & catch settlements.'
               )}
             </p>
 
             {/* Mobile Financials Cards (< md) */}
             <div className="md:hidden flex flex-col gap-2.5">
-              {crewAssignments.map(c => (
-                <div key={c.id} className="mobile-card flex items-center justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <b className="text-sm text-slate-900 block truncate">{c.fishermanName}</b>
-                    <span className="text-[11px] text-slate-500 block truncate">{c.boatName} · {c.accountType || 'Permanent'}</span>
-                    <span className="text-[11px] font-mono text-slate-400">{c.phone}</span>
+              {crewAssignments.map(c => {
+                const acct = resolveFishermanAccount(s, {
+                  assignment: c,
+                  boatId: c.boatId,
+                  supId: c.supId,
+                  name: c.fishermanName,
+                  phone: c.phone,
+                  nida: c.nida,
+                })
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => setAccountTarget({ assignment: c, boatId: c.boatId, supId: c.supId, name: c.fishermanName, phone: c.phone, nida: c.nida })}
+                    className="mobile-card flex items-center justify-between gap-2.5 cursor-pointer hover:border-blue-300 transition"
+                  >
+                    <div className="min-w-0">
+                      <b className="text-sm text-slate-900 block truncate">{c.fishermanName}</b>
+                      <span className="text-[11px] text-slate-500 block truncate">{c.boatName} · {c.accountType || 'Permanent'}</span>
+                      <span className="text-[11px] font-mono text-slate-400">{c.phone}</span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <b className={`font-mono text-sm block whitespace-nowrap tabular-nums ${acct.netPersonalBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                        {tzs(acct.netPersonalBalance)}
+                      </b>
+                      <span className="text-[10.5px] font-bold text-blue-700">{t('Akaunti →', 'Account →')}</span>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <b className={`font-mono text-sm block tabular-nums ${c.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      {tzs(c.balance || 0)}
-                    </b>
-                    <span className="text-[10px] text-slate-500">
-                      {c.balance > 0 ? t('Anadaiwa', 'Owes company') : t('Safi', 'Settled')}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="hidden md:block data-table-wrap border-0">
@@ -879,35 +1167,74 @@ export default function Crew() {
                     <th>{t('Mvuvi / Baharia', 'Fisherman')}</th>
                     <th>{t('Boti', 'Boat')}</th>
                     <th>{t('Aina ya Mkataba', 'Agreement')}</th>
-                    <th>{t('Salio Halisi', 'Current Balance')}</th>
-                    <th>{t('Hali ya Deni', 'Status')}</th>
+                    <th className="num">{t('Samaki / Kibalua', 'Fish / Kibalua')}</th>
+                    <th className="num">{t('Madeni Mafuta', 'Fuel / Maint')}</th>
+                    <th className="num">{t('Salio Halisi', 'Net Balance')}</th>
+                    <th className="text-right">{t('Akaunti', 'Account')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {crewAssignments.map(c => (
-                    <tr key={c.id}>
-                      <td>
-                        <b className="text-slate-900 block">{c.fishermanName}</b>
-                        <small className="text-slate-400 font-mono">{c.phone}</small>
-                      </td>
-                      <td>
-                        <span className="text-slate-800 font-medium text-xs">{c.boatName}</span>
-                      </td>
-                      <td>
-                        <Badge variant="neutral">{c.accountType || 'Permanent'}</Badge>
-                      </td>
-                      <td>
-                        <b className={`font-mono text-xs ${c.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                          {tzs(c.balance || 0)}
-                        </b>
-                      </td>
-                      <td>
-                        <span className="text-xs text-slate-500">
-                          {c.balance > 0 ? t('Anadaiwa kurejesha', 'Owes company') : t('Akaunti safi', 'Settled')}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {crewAssignments.map(c => {
+                    const acct = resolveFishermanAccount(s, {
+                      assignment: c,
+                      boatId: c.boatId,
+                      supId: c.supId,
+                      name: c.fishermanName,
+                      phone: c.phone,
+                      nida: c.nida,
+                    })
+                    const stmt = acct.directStatement
+                    const openAcct = () =>
+                      setAccountTarget({
+                        assignment: c,
+                        boatId: c.boatId,
+                        supId: c.supId,
+                        name: c.fishermanName,
+                        phone: c.phone,
+                        nida: c.nida,
+                      })
+                    return (
+                      <tr
+                        key={c.id}
+                        onClick={openAcct}
+                        className="cursor-pointer hover:bg-blue-50/40 transition"
+                      >
+                        <td>
+                          <b className="text-slate-900 block">{c.fishermanName}</b>
+                          <small className="text-slate-400 font-mono">{c.phone}</small>
+                        </td>
+                        <td>
+                          <span className="text-slate-800 font-medium text-xs">{c.boatName}</span>
+                        </td>
+                        <td>
+                          <Badge variant="neutral">{c.rateAgreement || c.accountType || 'Permanent'}</Badge>
+                        </td>
+                        <td className="num font-mono text-xs whitespace-nowrap">
+                          {tzs((stmt?.fishOwed || 0) + acct.activeKibaluaDue)}
+                        </td>
+                        <td className="num font-mono text-xs text-amber-700 whitespace-nowrap">
+                          {tzs(stmt?.totalDebt || 0)}
+                        </td>
+                        <td className="num">
+                          <b className={`font-mono text-xs whitespace-nowrap tabular-nums ${acct.netPersonalBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {tzs(acct.netPersonalBalance)}
+                          </b>
+                        </td>
+                        <td className="text-right">
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation()
+                              openAcct()
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition whitespace-nowrap"
+                          >
+                            {t('Fungua Akaunti', 'Account')} <ChevronRight size={12} />
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -922,12 +1249,12 @@ export default function Crew() {
           subtitle={t('Chagua boti na sajili jukumu lake', 'Select company boat and set crew position')}
           onClose={() => setAssignOpen(false)}
         >
-          <div className="flex flex-col gap-4">
-            <Field label={t('Chagua Boti ya Kampuni', 'Select Company Vessel')}>
+          <div className="flex flex-col gap-3.5 text-xs">
+            <Field label={t('Chagua Boti ya Kampuni *', 'Select Vessel *')}>
               <select
                 value={assignForm.boatId}
                 onChange={e => setAssignForm({ ...assignForm, boatId: e.target.value })}
-                className="input-field"
+                className="input-field font-bold"
               >
                 {boats.map(b => (
                   <option key={b.id} value={b.id}>
@@ -937,14 +1264,59 @@ export default function Crew() {
               </select>
             </Field>
 
-            <Field label={t('Jina Kamili la Mvuvi / Baharia', 'Fisherman Full Name')}>
-              <input
-                type="text"
-                placeholder={t('mf. Juma Ramadhani', 'e.g. Juma Ramadhani')}
-                value={assignForm.fishermanName}
-                onChange={e => setAssignForm({ ...assignForm, fishermanName: e.target.value })}
-                className="input-field"
-              />
+            <Field
+              label={t('Mvuvi / Baharia *', 'Fisherman / Crew *')}
+              hint={
+                suppliers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMode = assignForm.fisherMode === 'existing' ? 'new' : 'existing'
+                      const firstSup = suppliers[0]
+                      setAssignForm({
+                        ...assignForm,
+                        fisherMode: nextMode,
+                        supId: nextMode === 'existing' ? (assignForm.supId || firstSup?.id || '') : '',
+                        fishermanName: nextMode === 'existing' ? (firstSup?.name || '') : '',
+                        phone: nextMode === 'existing' ? (firstSup?.phone || '') : '',
+                        nida: nextMode === 'existing' ? (firstSup?.nida || '') : '',
+                      })
+                    }}
+                    className="text-blue-700 hover:underline font-bold text-[11px]"
+                  >
+                    {assignForm.fisherMode === 'existing' ? t('+ Andika Mvuvi Mpya', '+ New Fisherman') : t('Chagua aliyesajiliwa', 'Pick existing fisher')}
+                  </button>
+                )
+              }
+            >
+              {assignForm.fisherMode === 'existing' && suppliers.length > 0 ? (
+                <select
+                  value={assignForm.supId}
+                  onChange={e => {
+                    const sup = suppliers.find(x => x.id === e.target.value)
+                    setAssignForm({
+                      ...assignForm,
+                      supId: e.target.value,
+                      fishermanName: sup?.name || '',
+                      phone: sup?.phone || assignForm.phone,
+                      nida: sup?.nida || assignForm.nida,
+                    })
+                  }}
+                  className="input-field font-semibold"
+                >
+                  {suppliers.map(sup => (
+                    <option key={sup.id} value={sup.id}>{sup.name} ({sup.phone || sup.no})</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder={t('mf. Juma Ramadhani', 'e.g. Juma Ramadhani')}
+                  value={assignForm.fishermanName}
+                  onChange={e => setAssignForm({ ...assignForm, fishermanName: e.target.value })}
+                  className="input-field font-bold"
+                />
+              )}
             </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -956,7 +1328,10 @@ export default function Crew() {
                 >
                   <option value="Captain">{t('Nahodha (Captain)', 'Captain')}</option>
                   <option value="Crew">{t('Baharia (Crew Member)', 'Crew Member')}</option>
-                  <option value="Engineer">{t('Fundi Mitambo (Engineer)', 'Engineer')}</option>
+                  <option value="Engine & Nets">{t('Fundi Injini & Nyavu', 'Engine & Nets')}</option>
+                  <option value="First Mate / Net Handler">{t('Msaidizi wa Nahodha / Mpiga Nyavu', 'First Mate / Net Handler')}</option>
+                  <option value="Boat Steersman / Navigator">{t('Mwelekezaji / Usukani', 'Boat Steersman / Navigator')}</option>
+                  <option value="Light Operator (Dagaa Night Fishing)">{t('Mhudumu wa Taa (Dagaa)', 'Light Operator (Dagaa)')}</option>
                 </select>
               </Field>
 
@@ -994,14 +1369,19 @@ export default function Crew() {
               </Field>
             </div>
 
-            <button
-              type="button"
-              disabled={!assignForm.fishermanName.trim() || !assignForm.boatId}
-              onClick={handleCreateAssignment}
-              className="btn-primary mt-2"
-            >
-              {t('Thibitisha Upangaji wa Baharia', 'Confirm Crew Assignment')}
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setAssignOpen(false)} className="btn-secondary justify-center min-h-[44px]">
+                {t('Ghairi', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!(assignForm.fisherMode === 'existing' ? assignForm.supId : assignForm.fishermanName.trim()) || !assignForm.boatId}
+                onClick={handleCreateAssignment}
+                className="btn-primary justify-center min-h-[44px]"
+              >
+                {t('Thibitisha Baharia', 'Confirm Assignment')}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -1088,14 +1468,19 @@ export default function Crew() {
               <b className="text-slate-900">{tzs(kibaluaForm.dailyRate * kibaluaForm.durationDays)}</b>
             </div>
 
-            <button
-              type="button"
-              disabled={!kibaluaForm.fishermanName.trim() || !kibaluaForm.boatId}
-              onClick={handleCreateKibalua}
-              className="btn-primary mt-2"
-            >
-              {t('Hifadhi Kibalua', 'Save Kibalua Engagement')}
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setKibaluaOpen(false)} className="btn-secondary justify-center min-h-[44px]">
+                {t('Ghairi', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!kibaluaForm.fishermanName.trim() || !kibaluaForm.boatId}
+                onClick={handleCreateKibalua}
+                className="btn-primary justify-center min-h-[44px]"
+              >
+                {t('Hifadhi Kibalua', 'Save Kibalua')}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -1146,13 +1531,18 @@ export default function Crew() {
               </select>
             </Field>
 
-            <button
-              type="button"
-              onClick={handleSettleKibalua}
-              className="btn-primary mt-2 bg-emerald-600 hover:bg-emerald-700"
-            >
-              {t('Thibitisha Malipo & Funga Kazi', 'Confirm Payment & Complete')}
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setSettleKibalua(null)} className="btn-secondary justify-center min-h-[44px]">
+                {t('Ghairi', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleSettleKibalua}
+                className="btn-primary justify-center min-h-[44px] bg-emerald-600 hover:bg-emerald-700"
+              >
+                {t('Thibitisha Malipo', 'Confirm Payment')}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -1160,44 +1550,128 @@ export default function Crew() {
       {/* Modal: Register Boat */}
       {boatOpen && (
         <Modal
-          title={t('Sajili Boti Mpya ya Kampuni', 'Register New Company Vessel')}
-          subtitle={t('Weka maelezo ya chombo, injini na mwalo', 'Add vessel details, engine spec, and home landing site')}
+          title={t('Sajili Boti Mpya ya Kampuni', 'Register New Vessel')}
+          subtitle={t('Weka maelezo ya chombo, injini, nahodha na kituo cha mwalo (BMU)', 'Add vessel specs, engine, captain and BMU landing site')}
           onClose={() => setBoatOpen(false)}
+          maxWidth="max-w-lg"
         >
-          <div className="flex flex-col gap-4">
-            <Field label={t('Jina la Boti', 'Boat Name')}>
+          <div className="flex flex-col gap-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field label={t('Kodi ya Boti (mf. MT-012)', 'Boat Code')}>
+                <input
+                  type="text"
+                  placeholder="MT-012"
+                  value={boatForm.code}
+                  onChange={e => setBoatForm({ ...boatForm, code: e.target.value })}
+                  className="input-field font-mono"
+                />
+              </Field>
+              <Field label={t('Namba ya Usajili', 'Registration No.')}>
+                <input
+                  type="text"
+                  placeholder="TZ-MWZ-012"
+                  value={boatForm.regNo}
+                  onChange={e => setBoatForm({ ...boatForm, regNo: e.target.value })}
+                  className="input-field font-mono"
+                />
+              </Field>
+            </div>
+
+            <Field label={t('Jina la Boti *', 'Boat Name *')}>
               <input
                 type="text"
                 placeholder={t('mf. MV Ushindi III', 'e.g. MV Ushindi III')}
                 value={boatForm.name}
                 onChange={e => setBoatForm({ ...boatForm, name: e.target.value })}
-                className="input-field"
+                className="input-field font-bold"
               />
             </Field>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label={t('Namba ya Usajili / Code', 'Reg No or Code')}>
-                <input
-                  type="text"
-                  placeholder="TZN-552"
-                  value={boatForm.regNo}
-                  onChange={e => setBoatForm({ ...boatForm, regNo: e.target.value, code: e.target.value })}
-                  className="input-field font-mono"
-                />
-              </Field>
-
-              <Field label={t('Nahodha Mkuu', 'Captain Name')}>
-                <input
-                  type="text"
-                  placeholder={t('Jina la Nahodha', 'Captain Name')}
-                  value={boatForm.captain}
-                  onChange={e => setBoatForm({ ...boatForm, captain: e.target.value })}
+            <Field
+              label={t('Kituo / Mwalo (BMU) *', 'Landing Site / BMU *')}
+              hint={
+                <button
+                  type="button"
+                  onClick={() => setBoatForm(prev => ({ ...prev, siteMode: prev.siteMode === 'new' ? 'existing' : 'new' }))}
+                  className="text-blue-700 hover:underline font-bold text-[11px]"
+                >
+                  {boatForm.siteMode === 'new' ? t('Chagua uliopo', 'Pick existing') : t('+ Unda Mwalo Mpya', '+ New Landing Site')}
+                </button>
+              }
+            >
+              {boatForm.siteMode === 'existing' ? (
+                <select
+                  value={boatForm.landingSite}
+                  onChange={e => {
+                    if (e.target.value === '__NEW_SITE__') {
+                      setBoatForm({ ...boatForm, siteMode: 'new', newLandingSite: '' })
+                    } else {
+                      setBoatForm({ ...boatForm, landingSite: e.target.value })
+                    }
+                  }}
                   className="input-field"
+                >
+                  {allLandingSites.map(siteName => (
+                    <option key={siteName} value={siteName}>{siteName}</option>
+                  ))}
+                  <option value="__NEW_SITE__">+ {t('Unda Kituo / Mwalo Mpya...', 'Create New BMU Site...')}</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder={t('Andika jina la mwalo mpya...', 'Enter new BMU landing site...')}
+                  value={boatForm.newLandingSite}
+                  onChange={e => setBoatForm({ ...boatForm, newLandingSite: e.target.value })}
+                  className="input-field font-semibold"
                 />
-              </Field>
-            </div>
+              )}
+            </Field>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field
+              label={t('Nahodha Mkuu / Mmiliki', 'Captain / Owner')}
+              hint={
+                suppliers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setBoatForm(prev => ({ ...prev, captainMode: prev.captainMode === 'existing' ? 'new' : 'existing', captainSupId: prev.captainSupId || suppliers[0]?.id || '' }))}
+                    className="text-blue-700 hover:underline font-bold text-[11px]"
+                  >
+                    {boatForm.captainMode === 'existing' ? t('+ Andika Nahodha Mpya', '+ New Captain') : t('Chagua mvuvi aliyepo', 'Pick existing fisher')}
+                  </button>
+                )
+              }
+            >
+              {boatForm.captainMode === 'existing' && suppliers.length > 0 ? (
+                <select
+                  value={boatForm.captainSupId}
+                  onChange={e => setBoatForm({ ...boatForm, captainSupId: e.target.value })}
+                  className="input-field font-semibold"
+                >
+                  {suppliers.map(sup => (
+                    <option key={sup.id} value={sup.id}>{sup.name} ({sup.phone || sup.no})</option>
+                  ))}
+                </select>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    placeholder={t('Jina la Nahodha', 'Captain Name')}
+                    value={boatForm.captain}
+                    onChange={e => setBoatForm({ ...boatForm, captain: e.target.value })}
+                    className="input-field"
+                  />
+                  <input
+                    type="tel"
+                    placeholder={t('Simu (+255 7XX...)', 'Phone (+255 7XX...)')}
+                    value={boatForm.captainPhone}
+                    onChange={e => setBoatForm({ ...boatForm, captainPhone: e.target.value })}
+                    className="input-field font-mono"
+                  />
+                </div>
+              )}
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Field label={t('Aina ya Injini', 'Engine Model')}>
                 <input
                   type="text"
@@ -1208,30 +1682,40 @@ export default function Crew() {
                 />
               </Field>
 
-              <Field label={t('Mwalo Mkuu', 'Landing Site')}>
+              <Field label={t('Umiliki wa Boti', 'Ownership Type')}>
                 <select
-                  value={boatForm.landingSite}
-                  onChange={e => setBoatForm({ ...boatForm, landingSite: e.target.value })}
+                  value={boatForm.ownerType}
+                  onChange={e => setBoatForm({ ...boatForm, ownerType: e.target.value })}
                   className="input-field"
                 >
-                  {SITES.map(s => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
+                  <option value="Company-managed">{t('Boti ya Kampuni', 'Company-managed')}</option>
+                  <option value="Independent Owner">{t('Mmiliki Huru / Mvuvi', 'Independent Owner')}</option>
                 </select>
               </Field>
             </div>
 
-            <button
-              type="button"
-              disabled={!boatForm.name.trim()}
-              onClick={handleAddBoat}
-              className="btn-primary mt-2"
-            >
-              {t('Hifadhi Boti', 'Save Vessel')}
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setBoatOpen(false)} className="btn-secondary justify-center min-h-[44px]">
+                {t('Ghairi', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!boatForm.name.trim()}
+                onClick={handleAddBoat}
+                className="btn-primary justify-center min-h-[44px]"
+              >
+                {t('Hifadhi Boti', 'Save Vessel')}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
+
+      <FishermanAccountModal
+        accountTarget={accountTarget}
+        onClose={() => setAccountTarget(null)}
+        onOpenBoat={(bId, subTab) => openBoatInFleet(bId, subTab || 'overview')}
+      />
     </div>
   )
 }

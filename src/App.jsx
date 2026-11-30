@@ -48,7 +48,13 @@ import {
   LifeBuoy,
   RotateCcw
 } from 'lucide-react'
-import { useS, ROLES } from './store'
+import {
+  useS,
+  ROLES,
+  isVesselUser,
+  getDefaultHomeTab,
+  canUserAccessModule,
+} from './store'
 import { useDevice } from './device'
 import Home from './modules/Home'
 import Fleet from './modules/Fleet'
@@ -78,6 +84,46 @@ import { PWAInstallButton, OfflineIndicator, SyncQueueModal, Modal, Badge } from
 import { LangToggle } from './i18n'
 
 const CaptainScreen = props => <Safety {...props} mode="captain" />
+
+class ModuleErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false })
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="page-body">
+          <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center space-y-3 max-w-lg mx-auto my-8 shadow-sm">
+            <ShieldAlert size={28} className="text-rose-600 mx-auto" />
+            <h3 className="text-base font-bold text-slate-900 m-0">
+              {this.props.t?.('Hitilafu ya Muda ya Moduli', 'Temporary View Error') || 'Temporary View Error'}
+            </h3>
+            <p className="text-xs text-slate-500 m-0">
+              {this.props.t?.('Bonyeza hapa chini kupakia tena ukurasa huu.', 'Click below to reload this view safely.') || 'Click below to reload this view safely.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false })}
+              className="btn-primary text-xs mx-auto"
+            >
+              <RefreshCw size={13} /> {this.props.t?.('Pakia Tena', 'Reload View') || 'Reload View'}
+            </button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 const MODULE_DEFS = {
   home: { label: ['Muhtasari & Udhibiti', 'Dashboard'], shortLabel: ['Nyumbani', 'Dashboard'], icon: LayoutDashboard, component: Home, group: 'dashboard' },
@@ -231,8 +277,23 @@ export default function App() {
       setView(v)
       if (MODULE_DEFS[v]) setTab(v)
     }
+    const handleNavigate = e => {
+      const targetTab = e.detail?.tab
+      if (targetTab && MODULE_DEFS[targetTab]) {
+        changeTab(targetTab, e.detail?.subTab)
+      }
+    }
+    const handleCreateStaff = () => {
+      changeTab('staff')
+    }
     window.addEventListener('hashchange', handleHash)
-    return () => window.removeEventListener('hashchange', handleHash)
+    window.addEventListener('aquacatch:navigate', handleNavigate)
+    window.addEventListener('aquacatch:create-staff-account', handleCreateStaff)
+    return () => {
+      window.removeEventListener('hashchange', handleHash)
+      window.removeEventListener('aquacatch:navigate', handleNavigate)
+      window.removeEventListener('aquacatch:create-staff-account', handleCreateStaff)
+    }
   }, [])
 
   if (ses && ses.kind === 'super') return <Super />
@@ -243,11 +304,13 @@ export default function App() {
   }
 
   const hq = !me.branch || me.branch === 'all'
-  const isAllowed = k => !ROLES[s.role] || ROLES[s.role].includes(k)
+  const isAllowed = k => canUserAccessModule(me, k)
+  const vesselAccount = isVesselUser(me)
+  const defaultTab = getDefaultHomeTab(me)
 
-  const currentTab = isAllowed(tab) ? tab : 'home'
+  const currentTab = isAllowed(tab) ? tab : defaultTab
   const activeGroup = MODULE_GROUPS.find(g => g.items.includes(currentTab))?.id || 'analytics'
-  const ActiveComponent = MODULE_DEFS[currentTab]?.component || Home
+  const ActiveComponent = MODULE_DEFS[currentTab]?.component || (defaultTab === 'captain' ? CaptainScreen : Home)
   const currentModule = MODULE_DEFS[currentTab]
 
   const soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)
@@ -368,7 +431,7 @@ export default function App() {
 
         {/* Mobile Deep Ocean Navy App Bar (< 768px, matching Reference UI) */}
         <header className="mobile-top-bar">
-          {currentTab === 'home' ? (
+          {currentTab === defaultTab ? (
             <>
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
@@ -379,9 +442,11 @@ export default function App() {
                   />
                 </div>
                 <div className="flex flex-col leading-tight min-w-0">
-                  <span className="text-[15px] font-extrabold text-white tracking-tight truncate">AquaCatch</span>
+                  <span className="text-[15px] font-extrabold text-white tracking-tight truncate">
+                    {me?.assignedBoatCode ? `${me.assignedBoatCode} · ${me.name.split(' ')[0]}` : 'AquaCatch'}
+                  </span>
                   <span className="text-[10px] font-semibold text-sky-200 tracking-wide truncate">
-                    FishTrade ERP · {B?.name}
+                    {me?.assignedBoatName ? `${me.assignedBoatName} · ${B?.name}` : `FishTrade ERP · ${B?.name}`}
                   </span>
                 </div>
               </div>
@@ -410,26 +475,38 @@ export default function App() {
                     </span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen(true)}
-                  aria-label={t('Arifa', 'Notifications')}
-                  className="relative w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
-                >
-                  <Bell size={19} />
-                  {totalAlerts > 0 && (
-                    <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                      {totalAlerts}
-                    </span>
-                  )}
-                </button>
+                {vesselAccount ? (
+                  <button
+                    type="button"
+                    onClick={out}
+                    aria-label={t('Toka', 'Sign Out')}
+                    className="h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold flex items-center gap-1 transition"
+                  >
+                    <LogOut size={14} />
+                    <span>{t('Toka', 'Exit')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(true)}
+                    aria-label={t('Arifa', 'Notifications')}
+                    className="relative w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                  >
+                    <Bell size={19} />
+                    {totalAlerts > 0 && (
+                      <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                        {totalAlerts}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
             </>
           ) : (
             <>
               <button
                 type="button"
-                onClick={() => changeTab('home')}
+                onClick={() => changeTab(defaultTab)}
                 aria-label={t('Rudi Nyumbani', 'Back to Dashboard')}
                 className="w-10 h-10 -ml-1 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition"
               >
@@ -533,12 +610,13 @@ export default function App() {
           </div>
 
           <div className="hidden xl:flex top-module-tabs">
-            {MODULE_GROUPS.slice(0, 7).map(g => {
+            {MODULE_GROUPS.slice(0, 7).filter(g => g.items.some(isAllowed)).map(g => {
               const isActive = activeGroup === g.id
+              const targetTab = g.items.find(isAllowed) || g.defaultTab
               return (
                 <button
                   key={g.id}
-                  onClick={() => changeTab(g.defaultTab)}
+                  onClick={() => changeTab(targetTab)}
                   className={`top-module-tab ${isActive ? 'active' : ''}`}
                 >
                   <span>{t(g.shortGroup[0], g.shortGroup[1])}</span>
@@ -553,14 +631,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    const nextUser = me.username === 'captain' ? 'manager' : 'captain'
+                    const nextUser = vesselAccount ? 'manager' : 'captain'
                     x.switchDemoRole(nextUser)
                     changeTab(nextUser === 'captain' ? 'captain' : 'home')
                   }}
                   className="font-bold text-blue-900 hover:underline px-1"
                   title={t('Badilisha kati ya Meneja na Nahodha', 'Switch between Manager Control Room & Captain Mobile')}
                 >
-                  {me.username === 'captain' ? t('Meneja?', 'Manager View?') : t('Simu ya Nahodha', 'Captain View')}
+                  {vesselAccount ? t('Meneja?', 'Manager View?') : t('Simu ya Nahodha', 'Captain View')}
                 </button>
                 <span className="text-blue-300">|</span>
                 <button
@@ -614,7 +692,7 @@ export default function App() {
               </div>
               <div className="user-details hidden sm:flex">
                 <b>{me.name.split(' ')[0]}</b>
-                <small>{s.role}</small>
+                <small>{me?.assignedBoatCode ? `${s.role} · ${me.assignedBoatCode}` : s.role}</small>
               </div>
             </div>
 
@@ -630,19 +708,23 @@ export default function App() {
 
         {/* Dynamic Active Module */}
         <main className="flex-1 min-w-0">
-          <ActiveComponent go={changeTab} />
+          <ModuleErrorBoundary resetKey={currentTab} t={t}>
+            <ActiveComponent go={changeTab} />
+          </ModuleErrorBoundary>
         </main>
 
-        {/* Mobile Bottom Navigation (< 768px — Quick Access to Dashboard, Fleet Map, Procurement, Safety & Apps) */}
+        {/* Mobile Bottom Navigation (< 768px — Role-aware for Shore Staff vs Boat Captain/Fisherman) */}
         <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
-          <button
-            type="button"
-            onClick={() => changeTab('home')}
-            className={`mobile-nav-btn ${currentTab === 'home' ? 'active' : ''}`}
-          >
-            <HomeIcon size={20} strokeWidth={currentTab === 'home' ? 2.4 : 1.9} />
-            <span>{t('Nyumbani', 'Home')}</span>
-          </button>
+          {isAllowed('home') && (
+            <button
+              type="button"
+              onClick={() => changeTab('home')}
+              className={`mobile-nav-btn ${currentTab === 'home' ? 'active' : ''}`}
+            >
+              <HomeIcon size={20} strokeWidth={currentTab === 'home' ? 2.4 : 1.9} />
+              <span>{t('Nyumbani', 'Home')}</span>
+            </button>
+          )}
           {isAllowed('fleet') && (
             <button
               type="button"
@@ -663,19 +745,37 @@ export default function App() {
               <span>{t('Manunuzi', 'Purchase')}</span>
             </button>
           )}
-          {isAllowed('safety') && (
+          {(isAllowed('safety') || isAllowed('captain')) && (
             <button
               type="button"
-              onClick={() => changeTab(me.username === 'captain' ? 'captain' : 'safety')}
+              onClick={() => changeTab(vesselAccount ? 'captain' : 'safety')}
               className={`mobile-nav-btn ${(currentTab === 'safety' || currentTab === 'captain') ? 'active' : ''}`}
             >
-              <LifeBuoy size={20} strokeWidth={(currentTab === 'safety' || currentTab === 'captain') ? 2.4 : 1.9} />
-              <span>{me.username === 'captain' ? t('Nahodha', 'Captain') : t('Usalama', 'Safety')}</span>
-              {openSafetyIncidents.length > 0 && (
+              {vesselAccount ? (
+                <Compass size={20} strokeWidth={currentTab === 'captain' ? 2.4 : 1.9} />
+              ) : (
+                <LifeBuoy size={20} strokeWidth={(currentTab === 'safety' || currentTab === 'captain') ? 2.4 : 1.9} />
+              )}
+              <span>
+                {vesselAccount
+                  ? (me?.assignedBoatCode ? `${me.assignedBoatCode}` : t('Boti Yangu', 'My Boat'))
+                  : t('Usalama', 'Safety')}
+              </span>
+              {!vesselAccount && openSafetyIncidents.length > 0 && (
                 <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">
                   {openSafetyIncidents.length}
                 </span>
               )}
+            </button>
+          )}
+          {vesselAccount && (
+            <button
+              type="button"
+              onClick={() => setSyncOpen(true)}
+              className="mobile-nav-btn"
+            >
+              <RefreshCw size={19} strokeWidth={1.9} />
+              <span>{pendingSyncCount > 0 ? `${t('Foleni', 'Sync')} (${pendingSyncCount})` : t('Mtandao', 'Sync')}</span>
             </button>
           )}
           <button
@@ -684,7 +784,7 @@ export default function App() {
             className={`mobile-nav-btn ${moreOpen ? 'active' : ''}`}
           >
             <LayoutGrid size={20} strokeWidth={moreOpen ? 2.4 : 1.9} />
-            <span>{t('Moduli', 'Apps')}</span>
+            <span>{vesselAccount ? t('Akaunti', 'Account') : t('Moduli', 'Apps')}</span>
           </button>
         </nav>
 
@@ -717,7 +817,7 @@ export default function App() {
                       {T?.name || 'FishTrade ERP'}
                     </b>
                     <span className="text-xs text-sky-100/90 block truncate mt-0.5">
-                      {me.name}
+                      {me.name}{me?.assignedBoatCode ? ` · ${me.assignedBoatCode}` : ''}
                     </span>
                   </div>
                 </div>
@@ -875,14 +975,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          const nextUser = me.username === 'captain' ? 'manager' : 'captain'
+                          const nextUser = vesselAccount ? 'manager' : 'captain'
                           x.switchDemoRole(nextUser)
                           changeTab(nextUser === 'captain' ? 'captain' : 'home')
                           setMoreOpen(false)
                         }}
                         className="p-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold text-[11px]"
                       >
-                        {me.username === 'captain' ? t('Meneja', 'Manager') : t('Nahodha', 'Captain')}
+                        {vesselAccount ? t('Meneja', 'Manager') : t('Nahodha', 'Captain')}
                       </button>
                       <button
                         type="button"

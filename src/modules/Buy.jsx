@@ -497,10 +497,10 @@ export default function Buy() {
                       setStep(idx)
                     }
                   }}
-                  className="flex flex-col items-center gap-1 text-center cursor-pointer bg-transparent border-0 p-0"
+                  className="min-w-0 flex flex-col items-center gap-1 text-center cursor-pointer bg-transparent border-0 p-0"
                 >
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold transition ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold transition shrink-0 ${
                       done
                         ? 'bg-[#18b8b2] text-white'
                         : active
@@ -511,7 +511,7 @@ export default function Buy() {
                     {done ? <Check size={14} strokeWidth={3} /> : idx + 1}
                   </div>
                   <span
-                    className={`text-[11px] font-bold ${
+                    className={`w-full truncate text-[10px] sm:text-[11px] font-bold ${
                       active ? 'text-[#052d56]' : done ? 'text-emerald-700' : 'text-slate-400'
                     }`}
                   >
@@ -688,7 +688,7 @@ export default function Buy() {
                   <span className="text-xs font-extrabold text-slate-800">{t('Aina ya Samaki & Bei', 'Fish Item & Unit Price')}</span>
                   <span className="text-[11px] font-mono text-slate-500">BATCH-{String(s.batches.length + 1).padStart(3, '0')}</span>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {SPECIES.map(x => (
                     <button
                       key={x}
@@ -697,16 +697,16 @@ export default function Buy() {
                         const defaults = { 'Nile Perch': 8000, 'Tilapia': 5200, 'Dagaa (Sardines)': 2600, 'Catfish': 4500 }
                         setD({ ...d, sp: x, price: String(defaults[x] || 7000) })
                       }}
-                      className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition text-center ${
+                      className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition text-center min-h-[78px] ${
                         d.sp === x ? 'border-[#052d56] bg-blue-50/80 ring-1 ring-[#052d56]' : 'border-slate-200 bg-white'
                       }`}
                     >
                       <FishPhoto sp={x} size={40} />
-                      <span className="text-[10.5px] font-bold text-slate-800 leading-tight line-clamp-2">{spLabel(x)}</span>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight line-clamp-2">{spLabel(x)}</span>
                     </button>
                   ))}
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <Field label={t('Daraja', 'Grade')}>
                     <select value={d.grade} onChange={e => setD({ ...d, grade: e.target.value })} className="input-field font-bold">
                       <option value="A">A</option>
@@ -768,14 +768,14 @@ export default function Buy() {
               </Field>
 
               <div className="grid grid-cols-3 gap-2 pt-1">
-                <button type="button" onClick={() => setStep(0)} className="btn-secondary justify-center">
+                <button type="button" onClick={() => setStep(0)} className="btn-secondary justify-center min-h-[44px] whitespace-nowrap">
                   <ArrowLeft size={15} /> {t('Rudi', 'Back')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
                   disabled={!okWeigh}
-                  className="btn-primary col-span-2 justify-center"
+                  className="btn-primary col-span-2 justify-center min-h-[44px]"
                 >
                   {t('Inayofuata: Ukaguzi wa Ubora', 'Next: Quality Check')} <ArrowRight size={16} />
                 </button>
@@ -885,10 +885,10 @@ export default function Buy() {
               </label>
 
               <div className="grid grid-cols-3 gap-2">
-                <button type="button" onClick={() => setStep(1)} className="btn-secondary justify-center">
+                <button type="button" onClick={() => setStep(1)} className="btn-secondary justify-center min-h-[44px] whitespace-nowrap">
                   <ArrowLeft size={15} /> {t('Rudi', 'Back')}
                 </button>
-                <button type="button" onClick={() => setStep(3)} className="btn-primary col-span-2 justify-center">
+                <button type="button" onClick={() => setStep(3)} className="btn-primary col-span-2 justify-center min-h-[44px]">
                   {t('Inayofuata: Malipo', 'Next: Payment')} <ArrowRight size={16} />
                 </button>
               </div>
@@ -1032,14 +1032,14 @@ export default function Buy() {
               {saveErr && <p className="text-xs text-red-600 font-medium m-0">{saveErr}</p>}
 
               <div className="grid grid-cols-3 gap-2 pt-1">
-                <button type="button" onClick={() => setStep(2)} className="btn-secondary justify-center">
+                <button type="button" onClick={() => setStep(2)} className="btn-secondary justify-center min-h-[44px] whitespace-nowrap">
                   <ArrowLeft size={15} /> {t('Rudi', 'Back')}
                 </button>
                 <button
                   type="button"
                   onClick={save}
                   disabled={!canSave || saving}
-                  className="btn-primary col-span-2 justify-center"
+                  className="btn-primary col-span-2 justify-center min-h-[44px]"
                 >
                   {saving
                     ? t('Inahifadhi…', 'Saving…')

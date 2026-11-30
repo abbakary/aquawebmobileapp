@@ -15,6 +15,8 @@ export const DEMO_USERS = [
     role: 'Owner',
     branch: 'all',
     phone: '+255 754 310 220',
+    salary: 2200000,
+    active: true,
   },
   {
     id: 'u_manager',
@@ -23,15 +25,24 @@ export const DEMO_USERS = [
     role: 'General Manager',
     branch: 'all',
     phone: '+255 784 612 405',
+    salary: 1450000,
+    active: true,
   },
   {
     id: 'u_captain',
     username: 'captain',
-    name: 'Juma Bakari (Cap. MT-006)',
-    role: 'Purchasing Officer',
+    name: 'Juma Bakari',
+    role: 'Vessel Captain',
     branch: 'br_mwanza',
     assignedBoatId: 'boat_mt006',
+    assignedBoatCode: 'MT-006',
+    assignedBoatName: 'MV Kirumba Pride',
+    fishermanId: 'sup_juma',
+    supId: 'sup_juma',
+    memberPosition: 'Captain',
     phone: '+255 765 890 112',
+    salary: 650000,
+    active: true,
   },
 ]
 
@@ -1111,6 +1122,7 @@ export const createDemoState = () => {
     cateringExpenses: [],
     boatProjects: [],
     fishermanLedger: [],
+    staffPayments: [],
     wh: ['Main Cold Room (0°C to 2°C)', 'Landing Holding Chiller', 'Blast Freezer (-18°C)'],
     auditLog: [
       { id: 'aud_1', at: minsAgo(3), who: 'Juma Bakari', module: 'Safety', action: 'Reported INC-2026-00045 (Mafuta yanaisha · MT-006)' },
@@ -1141,8 +1153,8 @@ export const createDemoState = () => {
     },
     staff: [
       ...DEMO_USERS,
-      { id: 'u_inspector', username: 'inspector', name: 'Grace Lucas', role: 'Quality Inspector', branch: 'br_mwanza', phone: '+255 755 901 234' },
-      { id: 'u_accountant', username: 'accountant', name: 'Daniel Kweka', role: 'Accountant', branch: 'all', phone: '+255 788 340 129' },
+      { id: 'u_inspector', username: 'inspector', name: 'Grace Lucas', role: 'Quality Inspector', branch: 'br_mwanza', phone: '+255 755 901 234', salary: 850000, active: true },
+      { id: 'u_accountant', username: 'accountant', name: 'Daniel Kweka', role: 'Accountant', branch: 'all', phone: '+255 788 340 129', salary: 1100000, active: true },
     ],
     branches: [
       { id: 'br_mwanza', name: 'Mwanza · Kirumba HQ', region: 'Mwanza', version: 1 },

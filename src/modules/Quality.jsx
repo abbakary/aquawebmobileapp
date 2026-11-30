@@ -358,17 +358,17 @@ export default function Quality() {
                   </Badge>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2 border border-slate-100">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">{t('Joto', 'Temp')}</span>
-                    <b className="font-mono text-emerald-700">{x.temp ? `${x.temp}°C` : '2.1°C'}</b>
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-400 block truncate">{t('Joto', 'Temp')}</span>
+                    <b className="font-mono text-emerald-700 block truncate tabular-nums">{x.temp ? `${x.temp}°C` : '2.1°C'}</b>
                   </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">{t('Kubaliwa', 'Accepted')}</span>
-                    <b className="font-mono text-slate-900">{f(x.kg - (x.rej || 0))} kg</b>
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-400 block truncate">{t('Kubaliwa', 'Accepted')}</span>
+                    <b className="font-mono text-slate-900 block truncate tabular-nums">{f(x.kg - (x.rej || 0))} kg</b>
                   </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">{t('Kataliwa', 'Rejected')}</span>
-                    <b className={`font-mono ${x.rej > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{f(x.rej || 0)} kg</b>
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-slate-400 block truncate">{t('Kataliwa', 'Rejected')}</span>
+                    <b className={`font-mono block truncate tabular-nums ${x.rej > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{f(x.rej || 0)} kg</b>
                   </div>
                 </div>
               </div>

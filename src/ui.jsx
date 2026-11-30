@@ -108,15 +108,15 @@ export function Modal({ title, subtitle, onClose, close, children, maxWidth = 'm
         <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
         <div className="modal-header">
           <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 m-0 leading-snug">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 m-0 mt-1">{subtitle}</p>}
+            <h3 className="text-[15px] sm:text-lg font-bold text-slate-900 m-0 leading-snug">{title}</h3>
+            {subtitle && <p className="text-[11px] sm:text-xs text-slate-500 m-0 mt-0.5 leading-snug">{subtitle}</p>}
           </div>
           {handleClose && (
             <button
               type="button"
               onClick={handleClose}
               aria-label="Close modal"
-              className="text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 w-10 h-10 rounded-xl flex items-center justify-center transition shrink-0 text-base font-bold"
+              className="text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 w-9 h-9 rounded-xl flex items-center justify-center transition shrink-0 text-base font-bold"
             >
               ✕
             </button>
@@ -224,10 +224,10 @@ export function ViewBtn({ onClick, label }) {
 
 export function Field({ label, hint, children }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex justify-between items-baseline">
-        <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">{label}</label>
-        {hint && <span className="text-xs text-slate-400">{hint}</span>}
+    <div className="flex flex-col gap-1">
+      <div className="flex justify-between items-baseline gap-2">
+        <label className="text-[11px] sm:text-xs font-bold text-slate-600 uppercase tracking-wide">{label}</label>
+        {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
       </div>
       {children}
     </div>

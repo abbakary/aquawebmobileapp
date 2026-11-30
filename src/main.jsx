@@ -18,6 +18,13 @@ console.error = (...args) => {
   }
 }
 
+// Clear any stale dev-mode service worker that could intercept Vite module scripts
+if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(r => r.unregister())
+  }).catch(() => {})
+}
+
 createRoot(document.getElementById('root')).render(
   <DeviceProvider>
     <Store>

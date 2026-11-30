@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Users,
   Anchor,
@@ -10,13 +10,16 @@ import {
   ShieldCheck,
   CreditCard,
   RefreshCw,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Ship,
+  ExternalLink
 } from 'lucide-react'
-import { useS, SITES, supBal, supAccountStatement, supPurchaseStatus, batchDeduction, tot } from '../store'
+import { useS, SITES, getAllLandingSites, supBal, supAccountStatement, supPurchaseStatus, batchDeduction, tot } from '../store'
 import { Modal, Field, Badge, ViewBtn, f, tzs } from '../ui'
 
-export default function Suppliers() {
-  const { s, a, x, t, spLabel, catLabel } = useS()
+export default function Suppliers({ go }) {
+  const { s, a, x, t, spLabel, catLabel, T } = useS()
+  const allLandingSites = useMemo(() => getAllLandingSites(s, T), [s, T])
   const [open, setOpen] = useState(false)
   const [viewSup, setViewSup] = useState(null)
   const [paySup, setPaySup] = useState(null)
@@ -26,13 +29,15 @@ export default function Suppliers() {
   const [sourceType, setSourceType] = useState('independent')
   const [payForm, setPayForm] = useState({ amt: '', m: 'M-Pesa (Mobile Money)' })
   const [refreshing, setRefreshing] = useState(false)
+  const [siteMode, setSiteMode] = useState('existing')
+  const [boatMode, setBoatMode] = useState('new')
   const [d, setD] = useState({
     name: '',
     phone: '',
-    site: SITES[0] || 'Mwanza Main Landing (Kirumba)',
+    site: SITES[0] || 'Mwanza (Kirumba Mwaloni)',
     cat: 'Independent Fisherman',
     source_type: 'independent',
-    boat: 'MV Furaha',
+    boat: '',
     nida: '',
     contactPerson: '',
   })
@@ -108,14 +113,29 @@ export default function Suppliers() {
           </span>
           <div className="flex items-center gap-1 text-xs">
             <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white font-bold">
-              {t('1. Wasambazaji (Suppliers)', '1. Suppliers')}
+              {t('1. Wasambazaji', '1. Suppliers')}
             </span>
-            <a href="#/crew" className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition">
-              {t('2. Wavuvi & Boti (Fishermen & Fleet)', '2. Fishermen & Fleet')}
-            </a>
-            <a href="#/buy" className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition">
-              {t('3. Manunuzi & Mizani (Procurement)', '3. Procurement & Catches')}
-            </a>
+            <button
+              type="button"
+              onClick={() => go?.('fleet')}
+              className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
+            >
+              {t('2. Boti & Ramani', '2. Boats & Map')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go?.('crew')}
+              className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
+            >
+              {t('3. Wavuvi & Wahudumu', '3. Crew & Accounts')}
+            </button>
+            <button
+              type="button"
+              onClick={() => go?.('buy')}
+              className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
+            >
+              {t('4. Manunuzi & Mizani', '4. Procurement')}
+            </button>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -181,13 +201,13 @@ export default function Suppliers() {
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               placeholder={t('Tafuta mvuvi au msambazaji...', 'Search suppliers...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="input-field pl-10 rounded-2xl md:rounded-xl"
+              className="input-field !pl-10 rounded-2xl md:rounded-xl"
             />
           </div>
           <button
@@ -327,7 +347,7 @@ export default function Suppliers() {
                         {catLabel ? catLabel(sup.cat) : sup.cat}
                       </Badge>
                       <small className="text-[11px] text-slate-500 font-mono">
-                        {linkedBoat ? `${linkedBoat.name} (${linkedBoat.regNo || linkedBoat.reg})` : (sup.boat || 'MV Victoria')}
+                        {linkedBoat ? `${linkedBoat.name} (${linkedBoat.regNo || linkedBoat.reg})` : (sup.boat || '—')}
                       </small>
                     </div>
                   </td>
@@ -472,55 +492,142 @@ export default function Suppliers() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label={t('Mwalo Mkuu / Eneo', 'Landing Site / Area')}>
-                <input
-                  type="text"
-                  list="landing-sites-sup"
-                  placeholder={SITES[0]}
-                  value={d.site}
-                  onChange={e => setD({ ...d, site: e.target.value })}
-                  className="input-field"
-                />
-                <datalist id="landing-sites-sup">
-                  {SITES.map(siteName => <option key={siteName} value={siteName} />)}
-                </datalist>
+              <Field
+                label={t('Kituo / Mwalo (BMU) *', 'Landing Site / BMU *')}
+                hint={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMode = siteMode === 'new' ? 'existing' : 'new'
+                      setSiteMode(nextMode)
+                      setD(prev => ({ ...prev, site: nextMode === 'new' ? '' : (allLandingSites[0] || SITES[0]) }))
+                    }}
+                    className="text-blue-700 hover:underline font-bold text-[11px]"
+                  >
+                    {siteMode === 'new' ? t('Chagua uliopo', 'Pick existing') : t('+ Unda Mwalo Mpya', '+ New Landing Site')}
+                  </button>
+                }
+              >
+                {siteMode === 'existing' ? (
+                  <select
+                    value={d.site}
+                    onChange={e => {
+                      if (e.target.value === '__NEW_SITE__') {
+                        setSiteMode('new')
+                        setD({ ...d, site: '' })
+                      } else {
+                        setD({ ...d, site: e.target.value })
+                      }
+                    }}
+                    className="input-field"
+                  >
+                    {allLandingSites.map(siteName => <option key={siteName} value={siteName}>{siteName}</option>)}
+                    <option value="__NEW_SITE__">+ {t('Unda Kituo / Mwalo Mpya...', 'Create New BMU Site...')}</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder={t('Andika jina la mwalo mpya...', 'Enter new BMU landing site...')}
+                    value={d.site}
+                    onChange={e => setD({ ...d, site: e.target.value })}
+                    className="input-field font-semibold"
+                  />
+                )}
               </Field>
 
-              <Field label={sourceType === 'company' ? t('Mwakilishi / Msimamizi', 'Contact Person') : t('Jina au Namba ya Boti', 'Boat Name or Reg')}>
-                <input
-                  type="text"
-                  placeholder={sourceType === 'company' ? 'mf. Hamisi (Meneja)' : 'mf. MV Victoria 02'}
-                  value={sourceType === 'company' ? (d.contactPerson || '') : d.boat}
-                  onChange={e => {
-                    if (sourceType === 'company') setD({ ...d, contactPerson: e.target.value, boat: e.target.value })
-                    else setD({ ...d, boat: e.target.value })
-                  }}
-                  className="input-field"
-                />
+              <Field
+                label={sourceType === 'company' ? t('Mwakilishi / Msimamizi', 'Contact Person') : t('Jina la Boti / Chombo', 'Boat Name / Reg')}
+                hint={
+                  sourceType !== 'company' && (s.boats || []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextMode = boatMode === 'existing' ? 'new' : 'existing'
+                        setBoatMode(nextMode)
+                        setD(prev => ({
+                          ...prev,
+                          boat: nextMode === 'existing' ? ((s.boats || [])[0]?.name || '') : '',
+                        }))
+                      }}
+                      className="text-blue-700 hover:underline font-bold text-[11px]"
+                    >
+                      {boatMode === 'existing' ? t('+ Andika Boti Mpya', '+ New Boat') : t('Chagua boti iliyopo', 'Pick existing boat')}
+                    </button>
+                  )
+                }
+              >
+                {sourceType === 'company' ? (
+                  <input
+                    type="text"
+                    placeholder="mf. Hamisi (Meneja)"
+                    value={d.contactPerson || ''}
+                    onChange={e => setD({ ...d, contactPerson: e.target.value, boat: e.target.value })}
+                    className="input-field"
+                  />
+                ) : boatMode === 'existing' && (s.boats || []).length > 0 ? (
+                  <select
+                    value={d.boat}
+                    onChange={e => {
+                      if (e.target.value === '__NEW_BOAT__') {
+                        setBoatMode('new')
+                        setD({ ...d, boat: '' })
+                      } else {
+                        setD({ ...d, boat: e.target.value })
+                      }
+                    }}
+                    className="input-field font-semibold"
+                  >
+                    {(s.boats || []).map(b => (
+                      <option key={b.id} value={b.name}>{b.name} ({b.code || b.regNo})</option>
+                    ))}
+                    <option value="__NEW_BOAT__">+ {t('Andika Boti Mpya...', 'New Boat...')}</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="mf. MV Victoria 02"
+                    value={d.boat}
+                    onChange={e => setD({ ...d, boat: e.target.value })}
+                    className="input-field"
+                  />
+                )}
               </Field>
             </div>
 
-            <button
-              type="button"
-              disabled={!d.name.trim()}
-              onClick={() => {
-                a.addSup({ ...d, name: d.name.trim(), phone: d.phone.trim(), source_type: sourceType })
-                setOpen(false)
-                setD({
-                  name: '',
-                  phone: '',
-                  site: SITES[0] || 'Mwanza Main Landing (Kirumba)',
-                  cat: 'Independent Fisherman',
-                  source_type: 'independent',
-                  boat: 'MV Furaha',
-                  nida: '',
-                  contactPerson: '',
-                })
-              }}
-              className="btn-primary mt-2"
-            >
-              {t('Hifadhi Chanzo Kwenye Daftari', 'Save Fish Source to Register')}
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setOpen(false)} className="btn-secondary justify-center">
+                {t('Ghairi', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!d.name.trim()}
+                onClick={() => {
+                  a.addSup({
+                    ...d,
+                    name: d.name.trim(),
+                    phone: d.phone.trim(),
+                    site: d.site.trim() || allLandingSites[0] || SITES[0],
+                    source_type: sourceType,
+                  })
+                  setOpen(false)
+                  setSiteMode('existing')
+                  setBoatMode('new')
+                  setD({
+                    name: '',
+                    phone: '',
+                    site: allLandingSites[0] || SITES[0],
+                    cat: 'Independent Fisherman',
+                    source_type: 'independent',
+                    boat: '',
+                    nida: '',
+                    contactPerson: '',
+                  })
+                }}
+                className="btn-primary justify-center"
+              >
+                {t('Hifadhi Chanzo', 'Save Fish Source')}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -534,40 +641,67 @@ export default function Suppliers() {
         const supWorkOrders = (s.maintenanceOrders || []).filter(m => m.supId === viewSup.id)
         const supSettlements = (s.settlements || []).filter(st => st.supId === viewSup.id)
         const totalPaidCash = supPayments.reduce((sum, p) => sum + (+p.amt || 0), 0)
-        const linkedBoat = (s.boats || []).find(bt => bt.ownerId === viewSup.id || bt.supId === viewSup.id)
+        const linkedBoat = (s.boats || []).find(
+          bt => bt.ownerId === viewSup.id || bt.captainId === viewSup.id || bt.supId === viewSup.id
+        )
 
         return (
           <Modal
             title={`${t('Akaunti Kamili ya Mvuvi:', 'Fisherman Account Details:')} ${viewSup.name}`}
-            subtitle={`${viewSup.no || 'SUP'} · ${catLabel ? catLabel(viewSup.cat) : viewSup.cat} · ${viewSup.site} · ${viewSup.phone} · ${t('Boti:', 'Boat:')} ${linkedBoat ? `${linkedBoat.name} (${linkedBoat.reg})` : (viewSup.boat || 'MV Victoria')}`}
+            subtitle={`${viewSup.no || 'SUP'} · ${catLabel ? catLabel(viewSup.cat) : viewSup.cat} · ${viewSup.site} · ${viewSup.phone} · ${t('Boti:', 'Boat:')} ${linkedBoat ? `${linkedBoat.name} (${linkedBoat.code || linkedBoat.regNo || linkedBoat.reg || ''})` : (viewSup.boat || 'MV Victoria')}`}
             onClose={() => setViewSup(null)}
             maxWidth="max-w-3xl"
           >
             <div className="flex flex-col gap-4 text-xs">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">{t('Samaki Aliyouza', 'Gross Catch')}</span>
-                  <b className="font-mono text-slate-900 text-sm">{tzs(statement.totalCatchValue)}</b>
+              {linkedBoat && (
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900 text-white">
+                  <div className="flex items-center gap-2">
+                    <Ship size={15} className="text-sky-300" />
+                    <span>
+                      {t('Boti Iliyounganishwa:', 'Linked Vessel:')} <b>{linkedBoat.name}</b> ({linkedBoat.code || linkedBoat.regNo})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewSup(null)
+                      try {
+                        sessionStorage.setItem('ft_open_boat', JSON.stringify({ boatId: linkedBoat.id, tab: 'accounts' }))
+                      } catch {}
+                      window.dispatchEvent(new CustomEvent('aquacatch:open-boat', { detail: { boatId: linkedBoat.id, tab: 'accounts' } }))
+                      go?.('fleet')
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold inline-flex items-center gap-1 transition"
+                  >
+                    {t('Fungua Wasifu wa Boti', 'Open Boat Profile')} <ExternalLink size={12} />
+                  </button>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-amber-800 block">{t('Makato ya Deni', 'Deductions')}</span>
-                  <b className="font-mono text-amber-700 text-sm">-{tzs(statement.totalCatchDeductions)}</b>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl text-left sm:text-center">
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block truncate">{t('Samaki Aliyouza', 'Gross Catch')}</span>
+                  <b className="font-mono text-slate-900 text-sm block truncate tabular-nums">{tzs(statement.totalCatchValue)}</b>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-blue-900 block">{t('Thamani Halisi', 'Net Payable')}</span>
-                  <b className="font-mono text-blue-900 text-sm">{tzs(statement.totalCatchNet)}</b>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-amber-800 block truncate">{t('Makato ya Deni', 'Deductions')}</span>
+                  <b className="font-mono text-amber-700 text-sm block truncate tabular-nums">-{tzs(statement.totalCatchDeductions)}</b>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">{t('Amelipwa Taslimu', 'Cash Paid')}</span>
-                  <b className="font-mono text-emerald-700 text-sm">{tzs(totalPaidCash)}</b>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-blue-900 block truncate">{t('Thamani Halisi', 'Net Payable')}</span>
+                  <b className="font-mono text-blue-900 text-sm block truncate tabular-nums">{tzs(statement.totalCatchNet)}</b>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-red-700 block">{t('Madeni ya Mafuta/Boti', 'Fuel/Maint Debt')}</span>
-                  <b className="font-mono text-red-600 text-sm">-{tzs(statement.totalDebt)}</b>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 block truncate">{t('Amelipwa Taslimu', 'Cash Paid')}</span>
+                  <b className="font-mono text-emerald-700 text-sm block truncate tabular-nums">{tzs(totalPaidCash)}</b>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-700 block">{t('Salio Halisi', 'Net Balance')}</span>
-                  <b className={`font-mono text-sm font-extrabold ${statement.netBalance >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-red-700 block truncate">{t('Madeni ya Mafuta/Boti', 'Fuel/Maint Debt')}</span>
+                  <b className="font-mono text-red-600 text-sm block truncate tabular-nums">-{tzs(statement.totalDebt)}</b>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-slate-700 block truncate">{t('Salio Halisi', 'Net Balance')}</span>
+                  <b className={`font-mono text-sm font-extrabold block truncate tabular-nums ${statement.netBalance >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                     {tzs(statement.netBalance)}
                   </b>
                 </div>
@@ -581,11 +715,48 @@ export default function Suppliers() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
                   <span>{t('1. Samaki Walioletwa', '1. Fish Catch Delivered')} ({purchaseRows.length})</span>
-                  <span className="text-slate-500 font-normal">{t('Mizani ya Mwalo', 'Landing Weighbridge')}</span>
+                  <span className="text-slate-500 font-normal text-[11px]">{t('Mizani ya Mwalo', 'Landing Weighbridge')}</span>
                 </h4>
-                <div className="data-table-wrap max-h-44">
+                <div className="md:hidden space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                  {purchaseRows.map(r => {
+                    const b = r.batch
+                    return (
+                      <div key={b.id} className="p-2.5 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <b className="text-slate-900 block truncate">{spLabel(b.sp)} · {f(b.kg)} kg</b>
+                            <span className="font-mono text-[10.5px] text-blue-700 block truncate">{b.pur} · {b.no} · {b.date}</span>
+                          </div>
+                          <Badge variant={r.status === 'paid' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>
+                            {r.status === 'paid' ? t('Imelipwa', 'Paid') : r.status === 'partial' ? t('Kiasi', 'Partial') : t('Haijalipwa', 'Unpaid')}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-1.5 text-[11px]">
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 block">{t('Halisi', 'Net')}</span>
+                            <b className="font-mono text-slate-900 block truncate tabular-nums">{tzs(r.net)}</b>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 block">{t('Imelipwa', 'Paid')}</span>
+                            <b className="font-mono text-emerald-700 block truncate tabular-nums">{tzs(r.paid)}</b>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-slate-400 block">{t('Salio', 'Balance')}</span>
+                            <b className={`font-mono block truncate tabular-nums ${r.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(r.balance)}</b>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {purchaseRows.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      {t('Hakuna manunuzi yaliyorekodiwa bado.', 'No purchases recorded yet.')}
+                    </div>
+                  )}
+                </div>
+                <div className="hidden md:block data-table-wrap max-h-44">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -635,11 +806,33 @@ export default function Suppliers() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
                   <span>{t('2. Mafuta Yaliyotolewa Mwalo', '2. Dock Fuel Issues')} ({supFuelIssues.length})</span>
-                  <span className="text-red-700 font-bold">{t('Deni:', 'Unpaid:')} {tzs(statement.fuelDebt)}</span>
+                  <span className="text-red-700 font-bold text-[11px]">{t('Deni:', 'Unpaid:')} {tzs(statement.fuelDebt)}</span>
                 </h4>
-                <div className="data-table-wrap max-h-36">
+                <div className="md:hidden space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                  {supFuelIssues.map(fl => (
+                    <div key={fl.id} className="p-2.5 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <b className="font-mono text-blue-800 block truncate">{fl.no} · {fl.litres}L</b>
+                          <span className="text-[11px] text-slate-500 block truncate">{fl.date} · {fl.boatReg || '-'} · {fl.arrangement}</span>
+                        </div>
+                        <b className="font-mono text-red-600 shrink-0 tabular-nums">{tzs(fl.balance)}</b>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                        <span>{t('Jumla ya Risiti', 'Voucher Total')}</span>
+                        <b className="font-mono text-slate-800 tabular-nums">{tzs(fl.total)}</b>
+                      </div>
+                    </div>
+                  ))}
+                  {supFuelIssues.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      {t('Hakuna mafuta yaliyorekodiwa kwa mvuvi huyu.', 'No fuel issues logged for this fisherman.')}
+                    </div>
+                  )}
+                </div>
+                <div className="hidden md:block data-table-wrap max-h-36">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -673,11 +866,35 @@ export default function Suppliers() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
                   <span>{t('3. Matengenezo ya Boti', '3. Marine Fleet Maintenance')} ({supWorkOrders.length})</span>
-                  <span className="text-amber-800 font-bold">{t('Linalokatwa:', 'Recoverable:')} {tzs(statement.maintDebt)}</span>
+                  <span className="text-amber-800 font-bold text-[11px]">{t('Linalokatwa:', 'Recoverable:')} {tzs(statement.maintDebt)}</span>
                 </h4>
-                <div className="data-table-wrap max-h-36">
+                <div className="md:hidden space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                  {supWorkOrders.map(m => (
+                    <div key={m.id} className="p-2.5 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <b className="text-slate-900 block truncate">{m.title}</b>
+                          <span className="font-mono text-[10.5px] text-blue-800 block truncate">{m.no} · {m.date} · {m.mechanic}</span>
+                        </div>
+                        <Badge variant={m.status === 'Completed' ? 'green' : 'amber'}>
+                          {m.status === 'Completed' ? t('Imekamilika', 'Completed') : t('Inaendelea', 'In Progress')}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                        <span>{m.arrangement}</span>
+                        <b className="font-mono text-slate-900 tabular-nums">{tzs(m.totalCost)}</b>
+                      </div>
+                    </div>
+                  ))}
+                  {supWorkOrders.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      {t('Hakuna matengenezo ya boti kwa mvuvi huyu.', 'No boat maintenance work orders for this fisherman.')}
+                    </div>
+                  )}
+                </div>
+                <div className="hidden md:block data-table-wrap max-h-36">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -711,11 +928,40 @@ export default function Suppliers() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
                   <span>{t('4. Makato ya Samaki & Malipo', '4. Catch Deductions & Settlements')} ({supSettlements.length})</span>
-                  <span className="text-slate-500 font-normal">{t('Uhakiki wa hesabu', 'Cross-reconciliation')}</span>
+                  <span className="text-slate-500 font-normal text-[11px]">{t('Uhakiki wa hesabu', 'Cross-reconciliation')}</span>
                 </h4>
-                <div className="data-table-wrap max-h-32">
+                <div className="md:hidden space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                  {supSettlements.map(st => (
+                    <div key={st.id} className="p-2.5 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <b className="font-mono text-blue-800 truncate">{st.no} · {st.date}</b>
+                        <b className="font-mono text-emerald-700 shrink-0 tabular-nums">{tzs(st.paidNow ?? st.netPayable)}</b>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-1.5 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="text-[10px] text-slate-400 block">{t('Samaki', 'Fish')}</span>
+                          <b className="font-mono text-slate-900 block truncate tabular-nums">{tzs(st.fishTotal)}</b>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[10px] text-slate-400 block">{t('Makato', 'Deducted')}</span>
+                          <b className="font-mono text-red-600 block truncate tabular-nums">-{tzs((st.fuelDeducted || 0) + (st.maintDeducted || 0))}</b>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[10px] text-slate-400 block">{t('Salio', 'Balance')}</span>
+                          <b className={`font-mono block truncate tabular-nums ${(+st.purBalance || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(st.purBalance ?? 0)}</b>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {supSettlements.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      {t('Hakuna makato yaliyorekodiwa bado.', 'No catch deductions settled yet.')}
+                    </div>
+                  )}
+                </div>
+                <div className="hidden md:block data-table-wrap max-h-32">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -751,11 +997,27 @@ export default function Suppliers() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-2">
                   <span>{t('5. Malipo Aliyopokea', '5. Payments Received')} ({supPayments.length})</span>
-                  <span className="text-emerald-700 font-bold">{t('Jumla:', 'Total:')} {tzs(totalPaidCash)}</span>
+                  <span className="text-emerald-700 font-bold text-[11px]">{t('Jumla:', 'Total:')} {tzs(totalPaidCash)}</span>
                 </h4>
-                <div className="data-table-wrap max-h-32">
+                <div className="md:hidden space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                  {supPayments.map(p => (
+                    <div key={p.id} className="p-2.5 rounded-xl border border-slate-200 bg-white text-xs flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <b className="font-mono text-blue-800 block truncate">{p.ref || p.no || p.id}</b>
+                        <span className="text-[11px] text-slate-500 block truncate">{p.date} · {p.m} {p.pur ? `· ${p.pur}` : ''}</span>
+                      </div>
+                      <b className="font-mono font-bold text-emerald-700 shrink-0 tabular-nums">{tzs(p.amt)}</b>
+                    </div>
+                  ))}
+                  {supPayments.length === 0 && (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      {t('Hakuna malipo yaliyorekodiwa bado.', 'No payments recorded yet.')}
+                    </div>
+                  )}
+                </div>
+                <div className="hidden md:block data-table-wrap max-h-32">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -784,8 +1046,8 @@ export default function Suppliers() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-200">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2">
                   {supBal(s, viewSup.id) > 0 && (
                     <button
                       type="button"
@@ -795,16 +1057,20 @@ export default function Suppliers() {
                         setPaySup(target)
                         setPayForm({ amt: String(supBal(s, target.id)), m: 'M-Pesa (Mobile Money)' })
                       }}
-                      className="btn-primary text-xs bg-emerald-600 hover:bg-emerald-700"
+                      className="btn-primary justify-center text-xs bg-emerald-600 hover:bg-emerald-700 min-h-[40px]"
                     >
                       <CreditCard size={13} /> {t('Lipa Salio Sasa', 'Pay Balance Now')}
                     </button>
                   )}
-                  <button type="button" onClick={() => window.print()} className="btn-secondary text-xs">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className={`btn-secondary justify-center text-xs min-h-[40px] ${supBal(s, viewSup.id) <= 0 ? 'col-span-2 sm:col-span-1' : ''}`}
+                  >
                     <FileText size={13} /> {t('Chapa Taarifa', 'Print Statement')}
                   </button>
                 </div>
-                <button type="button" onClick={() => setViewSup(null)} className="btn-secondary text-xs">
+                <button type="button" onClick={() => setViewSup(null)} className="btn-secondary justify-center text-xs min-h-[40px] w-full sm:w-auto">
                   {t('Funga', 'Close')}
                 </button>
               </div>

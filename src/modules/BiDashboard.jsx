@@ -522,23 +522,23 @@ export default function BiDashboard({ go }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
           {/* Scope Toggle: All Areas vs Current Area */}
           {branches.length > 1 && (
-            <div className="flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold max-w-full overflow-x-auto no-scrollbar">
+            <div className="grid grid-cols-2 sm:flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setScope('all')}
-                className={`px-3 py-1.5 rounded-md whitespace-nowrap transition ${
+                className={`px-3 py-1.5 rounded-md text-center truncate transition ${
                   scope === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
-                {t('Maeneo Yote (Jumla)', 'All Areas (Sum-Up)')}
+                {t('Maeneo Yote', 'All Areas')}
               </button>
               <button
                 type="button"
                 onClick={() => setScope('current')}
-                className={`px-3 py-1.5 rounded-md whitespace-nowrap transition ${
+                className={`px-3 py-1.5 rounded-md text-center truncate transition ${
                   scope === 'current' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
@@ -548,7 +548,7 @@ export default function BiDashboard({ go }) {
           )}
 
           {/* Period Filter */}
-          <div className="flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold overflow-x-auto no-scrollbar">
+          <div className="grid grid-cols-3 sm:flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold w-full sm:w-auto">
             {[
               ['all', t('Muda Wote', 'All Time')],
               ['30', t('Siku 30', '30 Days')],
@@ -558,7 +558,7 @@ export default function BiDashboard({ go }) {
                 key={k}
                 type="button"
                 onClick={() => setPeriod(k)}
-                className={`px-2.5 py-1.5 rounded-md whitespace-nowrap transition ${
+                className={`px-2.5 py-1.5 rounded-md text-center whitespace-nowrap transition ${
                   period === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >

@@ -152,8 +152,8 @@ export default function Transport() {
           </div>
           <div className="kpi-content">
             <small>{t('Mizigo Iliyofika', 'Dispatched Deliveries')}</small>
-            <b>{s.sales.filter(x => x.dis.st === 'Delivered').length} <span className="text-xs font-sans text-slate-400">{t('imefika', 'completed')}</span></b>
-            <span className="kpi-sub">{s.sales.filter(x => x.dis.st !== 'Delivered').length} {t('iko njiani', 'in transit')}</span>
+            <b>{s.sales.filter(x => x.dis?.st === 'Delivered').length} <span className="text-xs font-sans text-slate-400">{t('imefika', 'completed')}</span></b>
+            <span className="kpi-sub">{s.sales.filter(x => x.dis?.st !== 'Delivered').length} {t('iko njiani', 'in transit')}</span>
           </div>
         </div>
 
@@ -249,8 +249,8 @@ export default function Transport() {
                       <b className="text-sm text-slate-900 block truncate">{cusName}</b>
                       <span className="text-[11px] font-mono text-blue-700">{y.no} · {y.date}</span>
                     </div>
-                    <Badge variant={y.dis.st === 'Delivered' ? 'green' : 'amber'}>
-                      {y.dis.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
+                    <Badge variant={y.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                      {y.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
                     </Badge>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2 border border-slate-100">
@@ -260,7 +260,7 @@ export default function Transport() {
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-400 block">{t('Gari & Dereva', 'Vehicle')}</span>
-                      <b className="text-slate-800 block truncate">{y.dis.veh || 'T 342 EDK'}</b>
+                      <b className="text-slate-800 block truncate">{y.dis?.veh || 'T 342 EDK'}</b>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -270,9 +270,9 @@ export default function Transport() {
                       onClick={() => {
                         setDispatchOrder(y)
                         setDispForm({
-                          veh: y.dis.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
-                          drv: y.dis.drv || 'Juma Ramadhani',
-                          st: y.dis.st || 'In transit',
+                          veh: y.dis?.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
+                          drv: y.dis?.drv || 'Juma Ramadhani',
+                          st: y.dis?.st || 'In transit',
                           temp: '1.8°C'
                         })
                       }}
@@ -315,12 +315,12 @@ export default function Transport() {
                         <b className="font-mono text-slate-900">{f(y.kg)} kg</b>
                       </td>
                       <td>
-                        <span className="text-slate-800 block text-xs font-semibold">{y.dis.veh || 'T 342 EDK (KYC Truck)'}</span>
-                        <small className="text-slate-500">{y.dis.drv || 'Driver Assigned'}</small>
+                        <span className="text-slate-800 block text-xs font-semibold">{y.dis?.veh || 'T 342 EDK (KYC Truck)'}</span>
+                        <small className="text-slate-500">{y.dis?.drv || 'Driver Assigned'}</small>
                       </td>
                       <td>
-                        <Badge variant={y.dis.st === 'Delivered' ? 'green' : 'amber'}>
-                          {y.dis.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
+                        <Badge variant={y.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                          {y.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
                         </Badge>
                       </td>
                       <td className="text-right">
@@ -330,9 +330,9 @@ export default function Transport() {
                             onClick={() => {
                               setDispatchOrder(y)
                               setDispForm({
-                                veh: y.dis.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
-                                drv: y.dis.drv || 'Juma Ramadhani',
-                                st: y.dis.st || 'In transit',
+                                veh: y.dis?.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
+                                drv: y.dis?.drv || 'Juma Ramadhani',
+                                st: y.dis?.st || 'In transit',
                                 temp: '1.8°C'
                               })
                             }}
@@ -438,8 +438,8 @@ export default function Transport() {
           title={`${t('Maelezo ya Usafirishaji:', 'Dispatch Details:')} ${viewDispatch.no}`}
           subtitle={`${viewDispatch.cusName} · ${viewDispatch.date}`}
           badge={
-            <Badge variant={viewDispatch.dis.st === 'Delivered' ? 'green' : 'amber'}>
-              {viewDispatch.dis.st === 'Delivered' ? t('Imefika Kiwandani', 'Delivered') : t('Iko Njiani', 'In transit')}
+            <Badge variant={viewDispatch.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+              {viewDispatch.dis?.st === 'Delivered' ? t('Imefika Kiwandani', 'Delivered') : t('Iko Njiani', 'In transit')}
             </Badge>
           }
           onClose={() => setViewDispatch(null)}
@@ -448,9 +448,9 @@ export default function Transport() {
             { label: t('Kiwanda / Mteja', 'Factory Client'), value: viewDispatch.cusName },
             { label: t('Aina & Daraja la Samaki', 'Species & Grade'), value: `${spLabel(viewDispatch.sp)} (${t('Daraja', 'Grade')} ${viewDispatch.grade})` },
             { label: t('Uzito Uliosafirishwa', 'Dispatched Weight'), value: `${f(viewDispatch.kg)} kg`, mono: true, highlight: true },
-            { label: t('Gari la Baridi', 'Refrigerated Vehicle'), value: viewDispatch.dis.veh || 'T 342 EDK (KYC Truck)', mono: true },
-            { label: t('Dereva', 'Driver'), value: viewDispatch.dis.drv || 'Driver Assigned' },
-            { label: t('Joto la Chumba cha Baridi', 'Cold Box Temp'), value: viewDispatch.dis.temp || '1.8°C', mono: true },
+            { label: t('Gari la Baridi', 'Refrigerated Vehicle'), value: viewDispatch.dis?.veh || 'T 342 EDK (KYC Truck)', mono: true },
+            { label: t('Dereva', 'Driver'), value: viewDispatch.dis?.drv || 'Driver Assigned' },
+            { label: t('Joto la Chumba cha Baridi', 'Cold Box Temp'), value: viewDispatch.dis?.temp || '1.8°C', mono: true },
             { label: t('Tarehe', 'Date'), value: viewDispatch.date, mono: true },
           ]}
           actions={
@@ -461,9 +461,9 @@ export default function Transport() {
                 setViewDispatch(null)
                 setDispatchOrder(target)
                 setDispForm({
-                  veh: target.dis.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
-                  drv: target.dis.drv || 'Juma Ramadhani',
-                  st: target.dis.st || 'In transit',
+                  veh: target.dis?.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
+                  drv: target.dis?.drv || 'Juma Ramadhani',
+                  st: target.dis?.st || 'In transit',
                   temp: '1.8°C'
                 })
               }}

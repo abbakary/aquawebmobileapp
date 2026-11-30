@@ -21,15 +21,36 @@ import { createDemoState, DEMO_USERS } from './demoData'
 
 const DEMO_STORAGE_KEY = 'fishtrade.demo.state.v1'
 const DEMO_FLAG_KEY = 'fishtrade.demo.active.v1'
+const DEMO_SYNC_CHANNEL = 'fishtrade.demo.sync.v1'
 
 // ── Re-export pure helpers (no side-effects) ──────────────────────────────────
 export const SPECIES    = ['Nile Perch', 'Tilapia', 'Dagaa (Sardines)', 'Catfish']
 export const SITES      = ['Mwanza (Kirumba Mwaloni)', 'Kigoma (Katonga BMU)', 'Musoma (Mwigobero)', 'Ukerewe (Nansio)', 'Bukoba (Kemondo)']
+export function getAllLandingSites(s, tenant) {
+  const seen = new Set()
+  const out = []
+  const push = v => {
+    const clean = String(v || '').trim()
+    if (!clean) return
+    const key = clean.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(clean)
+  }
+  SITES.forEach(push)
+  ;(tenant?.branches || []).forEach(b => push(b?.site || b?.name))
+  ;(s?.boats || []).forEach(b => push(b?.landingSite))
+  ;(s?.suppliers || []).forEach(sup => push(sup?.site))
+  ;(s?.fuelTanks || []).forEach(tk => push(tk?.location))
+  return out
+}
 export const COLD_ROOMS = ['Main Cold Room (0°C to 2°C)', 'Landing Holding Chiller', 'Blast Freezer (-18°C)']
 
 export const ROLES = {
   Owner:              0,
   'General Manager':  0,
+  'Vessel Captain':   ['captain'],
+  'Fisherman / Crew': ['captain'],
   'Purchasing Officer': ['home', 'fleet', 'safety', 'captain', 'buy', 'fuel', 'maintenance', 'gear', 'catering', 'investment', 'advances', 'stock', 'transport', 'reports', 'crew', 'suppliers'],
   'Quality Inspector': ['home', 'fleet', 'quality', 'stock', 'reports'],
   Storekeeper:        ['home', 'fleet', 'stock', 'fuel', 'maintenance', 'gear', 'quality', 'reports', 'crew'],
@@ -38,6 +59,54 @@ export const ROLES = {
   'Transport Officer':['home', 'fleet', 'safety', 'transport', 'maintenance'],
   Auditor:            ['home', 'fleet', 'safety', 'bi', 'hq', 'buy', 'fuel', 'maintenance', 'gear', 'catering', 'investment', 'advances', 'settlement', 'stock', 'sales', 'suppliers', 'quality', 'payments', 'transport', 'expenses', 'compliance', 'audit', 'reports', 'crew']
 }
+
+const VESSEL_LINKS_KEY = 'fishtrade.vessel_links.v1'
+const loadVesselLinks = () => {
+  try {
+    return JSON.parse(localStorage.getItem(VESSEL_LINKS_KEY) || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+const saveVesselLink = (username, meta) => {
+  if (!username) return
+  try {
+    const all = loadVesselLinks()
+    all[String(username).trim().toLowerCase()] = meta
+    localStorage.setItem(VESSEL_LINKS_KEY, JSON.stringify(all))
+  } catch {}
+}
+const mergeStaffVesselMeta = (staffList = []) => {
+  const links = loadVesselLinks()
+  return staffList.map(u => {
+    const meta = links[(u.username || '').toLowerCase()]
+    if (!meta) return { active: u.active !== false, ...u }
+    return {
+      active: u.active !== false,
+      ...u,
+      assignedBoatId: u.assignedBoatId || meta.assignedBoatId || '',
+      assignedBoatCode: u.assignedBoatCode || meta.assignedBoatCode || '',
+      assignedBoatName: u.assignedBoatName || meta.assignedBoatName || '',
+      fishermanId: u.fishermanId || meta.fishermanId || '',
+      supId: u.supId || meta.supId || '',
+      memberPosition: u.memberPosition || meta.memberPosition || '',
+      salary: u.salary ?? meta.salary ?? 0,
+      role: meta.vesselRole || u.role,
+      module_keys: u.module_keys?.length ? u.module_keys : (meta.vesselRole ? ['captain'] : undefined),
+    }
+  })
+}
+
+export const isVesselUser = user => Boolean(
+  user && (
+    user.role === 'Vessel Captain' ||
+    user.role === 'Fisherman / Crew' ||
+    user.username === 'captain' ||
+    (Array.isArray(user.module_keys) && user.module_keys.length === 1 && user.module_keys[0] === 'captain')
+  )
+)
+
+export const getDefaultHomeTab = user => (isVesselUser(user) ? 'captain' : 'home')
 
 export const uid    = p => p + Math.random().toString(36).slice(2, 8)
 export const nowL   = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
@@ -295,6 +364,8 @@ export function Store({ children }) {
   const [lastSyncAt, setLastSyncAt] = useState(null)
   const [syncError, setSyncError] = useState(null)
   const syncingRef = useRef(false)
+  const skipDemoBroadcastRef = useRef(false)
+  const demoChannelRef = useRef(null)
 
   const bid = authState.activeBranchId
   const branchState = bid ? (authState.branchData[bid] || {}) : null
@@ -302,17 +373,72 @@ export function Store({ children }) {
     ? { ...branchState, staff: authState.staff, me: authState.user?.id, role: authState.user?.role }
     : null
 
-  // Persist session snapshot locally whenever authenticated data updates
+  // Persist session snapshot locally whenever authenticated data updates + broadcast in demo mode
   useEffect(() => {
     if (!authState.loading && authState.user) {
       saveCachedSession(authState)
       if (isDemo) {
+        if (skipDemoBroadcastRef.current) {
+          skipDemoBroadcastRef.current = false
+          return
+        }
         try {
           localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(authState))
+        } catch {}
+        try {
+          if (demoChannelRef.current) {
+            demoChannelRef.current.postMessage({
+              branchData: authState.branchData,
+              staff: authState.staff,
+              branches: authState.branches,
+              tenant: authState.tenant,
+            })
+          }
         } catch {}
       }
     }
   }, [authState, isDemo])
+
+  // Real-time cross-tab sync in Demo Mode (Captain tab -> Manager Control Room tab instantaneously)
+  useEffect(() => {
+    if (!isDemo) return
+    const applyRemoteDemo = payload => {
+      if (!payload || !payload.branchData) return
+      skipDemoBroadcastRef.current = true
+      setAuthState(prev => ({
+        ...prev,
+        branchData: payload.branchData,
+        staff: payload.staff || prev.staff,
+        branches: payload.branches || prev.branches,
+        tenant: payload.tenant || prev.tenant,
+      }))
+    }
+
+    let bc = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel(DEMO_SYNC_CHANNEL)
+        demoChannelRef.current = bc
+        bc.onmessage = ev => applyRemoteDemo(ev?.data)
+      }
+    } catch {}
+
+    const onStorage = ev => {
+      if (ev.key !== DEMO_STORAGE_KEY || !ev.newValue) return
+      try {
+        applyRemoteDemo(JSON.parse(ev.newValue))
+      } catch {}
+    }
+    window.addEventListener('storage', onStorage)
+
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      try {
+        if (bc) bc.close()
+      } catch {}
+      demoChannelRef.current = null
+    }
+  }, [isDemo])
 
   const setBranchData = useCallback((branchId, data) => {
     setAuthState(prev => ({
@@ -553,17 +679,91 @@ export function Store({ children }) {
         await api.createFullSettlement(b, p)
         break
       case 'createFishermanAccount': {
-        const r = await api.createCollectionItem(b, 'suppliers', p.supplier)
-        realId = r.item?.id
-        await api.createCollectionItem(b, 'boats', { ...p.boat, ownerId: realId || p.boat.ownerId })
+        let supId = p.existingSupId || ''
+        if (supId) {
+          if (p.supplierPatch) {
+            await api.patchCollectionItem(b, 'suppliers', supId, p.supplierPatch).catch(() => {})
+          }
+          realId = supId
+        } else if (p.supplier) {
+          const r = await api.createCollectionItem(b, 'suppliers', p.supplier)
+          realId = r.item?.id
+          supId = realId || ''
+        }
+        let boatId = p.existingBoatId || ''
+        if (boatId) {
+          await api.patchCollectionItem(b, 'boats', boatId, {
+            ...(p.boatPatch || {}),
+            ownerId: supId || p.boatPatch?.ownerId || '',
+            captainId: supId || p.boatPatch?.captainId || '',
+          })
+        } else if (p.boat) {
+          const boatRes = await api.createCollectionItem(b, 'boats', {
+            ...p.boat,
+            ownerId: supId || p.boat.ownerId || '',
+            captainId: supId || p.boat.captainId || '',
+          })
+          boatId = boatRes.item?.id || ''
+        }
+        if (Array.isArray(p.crewAssignments)) {
+          for (const ca of p.crewAssignments) {
+            await api.assignCrew(b, { ...ca, boat_id: boatId || ca.boat_id, supplier_id: supId || ca.supplier_id }).catch(() => {})
+          }
+        }
         break
       }
       case 'updateBoatCrew':
         await api.patchCollectionItem(b, 'boats', p.boatId, { crewMembers: p.crewMembers })
+        if (p.crewAssignment) {
+          await api.assignCrew(b, p.crewAssignment).catch(() => {})
+        }
         break
       case 'updateCrewAssignment':
         await api.patchCollectionItem(b, 'boatCrewAssignments', p.id, p.patch)
         break
+      case 'reportLocation': {
+        const rep = p.report || {
+          id: p.id || uid('loc_'),
+          boatId: p.boatId,
+          tripId: p.tripId || null,
+          lat: +p.lat,
+          lng: +p.lng,
+          accuracyM: +p.accuracyM || 15,
+          source: p.source || 'GPS (Live)',
+          capturedAt: p.capturedAt || new Date().toISOString(),
+          receivedAt: new Date().toISOString(),
+          batteryPct: p.batteryPct ?? 72,
+          signalQuality: p.signalQuality || 'Strong',
+          speedKnots: +p.speedKnots || 0,
+          heading: +p.heading || 0,
+          areaName: p.areaName || 'Lake Victoria Patrol Zone',
+          syncState: 'Delivered',
+          note: p.note || '',
+          clientEventId: p.clientEventId,
+          offlinePending: false,
+        }
+        await api.createCollectionItem(b, 'locationReports', rep)
+        break
+      }
+      case 'reportSafetyIncident': {
+        if (p.locReport) {
+          await api.createCollectionItem(b, 'locationReports', {
+            ...p.locReport,
+            offlinePending: false,
+            syncState: 'Delivered',
+            receivedAt: new Date().toISOString(),
+          }).catch(() => {})
+        }
+        if (p.incident) {
+          await api.createCollectionItem(b, 'safetyIncidents', {
+            ...p.incident,
+            offlinePending: false,
+            syncState: 'Delivered',
+            receivedAt: new Date().toISOString(),
+          })
+        }
+        break
+      }
       default:
         break
     }
@@ -764,6 +964,22 @@ export function Store({ children }) {
     }
   }, [demoOffline, device.isOnline, authState.user, pendingQueue.length, syncNow])
 
+  // ── Live background poll in real backend mode so Manager Control Room stays fresh ──
+  useEffect(() => {
+    if (isDemo || demoOffline || !authState.user || !device.isOnline) return
+    const pull = () => {
+      if (document.visibilityState === 'visible' && !syncingRef.current) {
+        refreshFromServer().catch(() => {})
+      }
+    }
+    const timer = setInterval(pull, 15000)
+    window.addEventListener('focus', pull)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', pull)
+    }
+  }, [isDemo, demoOffline, authState.user, device.isOnline, refreshFromServer])
+
   // ── Auth & Demo Actions ──────────────────────────────────────────────────────
   const x = {
     enterDemo: (username = 'manager') => {
@@ -801,28 +1017,76 @@ export function Store({ children }) {
     },
 
     login: async (username, password) => {
-      if (['owner', 'manager', 'captain'].includes((username || '').toLowerCase()) && password === 'password123') {
-        return x.enterDemo(username.toLowerCase())
+      const cleanUser = (username || '').trim().toLowerCase()
+      const cleanPass = String(password || '')
+
+      // 1. Built-in demo quick accounts
+      if (['owner', 'manager', 'captain'].includes(cleanUser) && cleanPass === 'password123') {
+        return x.enterDemo(cleanUser)
       }
+
+      // 2. Check custom staff/fisherman/captain accounts created in Demo/local workspace
+      let savedDemo = null
       try {
-        const data = await api.login(username, password)
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY)
+        if (raw) savedDemo = JSON.parse(raw)
+      } catch {}
+      const demoPool = savedDemo && savedDemo.branchData ? savedDemo : null
+      if (demoPool && Array.isArray(demoPool.staff)) {
+        const matched = demoPool.staff.find(st => (st.username || '').trim().toLowerCase() === cleanUser)
+        if (matched) {
+          const validPin = matched.pinHash ? matched.pinHash === H(cleanPass) : cleanPass === 'password123'
+          if (validPin) {
+            if (matched.active === false) {
+              throw new Error('Account is disabled. Please contact your Manager or Owner.')
+            }
+            const nextState = { ...demoPool, user: matched, loading: false, error: null, offlineHydrated: false }
+            try {
+              localStorage.setItem(DEMO_FLAG_KEY, '1')
+              localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(nextState))
+            } catch {}
+            setIsDemo(true)
+            setAuthState(nextState)
+            return { user: matched }
+          }
+        }
+      }
+
+      // 3. Real backend authentication
+      try {
+        const data = await api.login(cleanUser, cleanPass)
         const boot = await api.bootstrap()
         const branches = boot.branches || []
         const activeBranchId = branches[0]?.id || null
         const branchData = {}
         branches.forEach(b => { if (b.state) branchData[b.id] = b.state; if (b.version) api.saveVersion(b.id, b.version) })
+        const hydratedStaff = mergeStaffVesselMeta(boot.staff || [])
+        const hydratedUser = mergeStaffVesselMeta([boot.user])[0] || boot.user
         setIsDemo(false)
         try { localStorage.removeItem(DEMO_FLAG_KEY) } catch {}
         setAuthState({
           loading: false, error: null, offlineHydrated: false,
-          user: boot.user, tenant: boot.tenant,
-          staff: boot.staff || [], branches,
+          user: hydratedUser, tenant: boot.tenant,
+          staff: hydratedStaff, branches,
           activeBranchId, branchData,
         })
-        return data
+        return { ...data, user: hydratedUser }
       } catch (err) {
         if (api.isLikelyNetworkError(err)) {
-          return x.enterDemo('manager')
+          const cached = loadCachedSession()
+          const cachedUser = cached?.staff?.find(st => (st.username || '').trim().toLowerCase() === cleanUser)
+          if (cached && cachedUser && cachedUser.pinHash === H(cleanPass) && cachedUser.active !== false) {
+            const nextState = {
+              loading: false, error: null, offlineHydrated: true,
+              user: cachedUser, tenant: cached.tenant,
+              staff: cached.staff || [], branches: cached.branches || [],
+              activeBranchId: cached.activeBranchId || cached.branches?.[0]?.id || null,
+              branchData: cached.branchData || {},
+            }
+            setAuthState(nextState)
+            return { user: cachedUser }
+          }
+          throw new Error('Unable to reach server. Check your internet connection or demo credentials.')
         }
         throw err
       }
@@ -1152,6 +1416,8 @@ export function Store({ children }) {
         price: +d.price || 0,
         paid: +d.paid || 0,
         date: today(),
+        alloc: [],
+        dis: { st: 'Transit', veh: 'Cold Truck', drv: 'Assigned Driver' },
         offlinePending: true,
       }
       const res = await queueOrRun({
@@ -2044,32 +2310,40 @@ export function Store({ children }) {
     // ── Location & Tracking (Immutable Historical Reports) ────────────────────
     reportLocation: d => {
       const clientEventId = d.clientEventId || uid('cli_loc_')
+      const nowIso = new Date().toISOString()
+      const baseReport = {
+        id: uid('loc_'),
+        boatId: d.boatId,
+        tripId: d.tripId || null,
+        lat: +d.lat,
+        lng: +d.lng,
+        accuracyM: +d.accuracyM || 15,
+        source: d.source || 'GPS (Live)',
+        capturedAt: d.capturedAt || nowIso,
+        receivedAt: nowIso,
+        batteryPct: d.batteryPct ?? 72,
+        signalQuality: d.signalQuality || 'Strong',
+        speedKnots: +d.speedKnots || 0,
+        heading: +d.heading || 0,
+        areaName: d.areaName || 'Lake Victoria Patrol Zone',
+        reporterName: d.reporterName || '',
+        syncState: 'Delivered',
+        note: d.note || '',
+        clientEventId,
+        offlinePending: false,
+      }
       return queueOrRun({
         op: 'reportLocation',
         label: `GPS ping (${d.boatCode || d.boatId})`,
-        payload: { ...d, clientEventId },
+        payload: { ...d, clientEventId, report: baseReport },
         applyLocal: (cur, _prev, asDeliveredDemo) => {
           const existing = (cur.locationReports || []).find(r => r.clientEventId === clientEventId)
           if (existing) return { branchPatch: {}, result: { report: existing, deduplicated: true } }
-          const nowIso = new Date().toISOString()
           const report = {
-            id: uid('loc_'),
-            boatId: d.boatId,
-            tripId: d.tripId || null,
-            lat: +d.lat,
-            lng: +d.lng,
-            accuracyM: +d.accuracyM || 15,
-            source: d.source || 'GPS',
-            capturedAt: d.capturedAt || nowIso,
+            ...baseReport,
             receivedAt: asDeliveredDemo ? nowIso : null,
-            batteryPct: d.batteryPct ?? 72,
             signalQuality: d.signalQuality || (asDeliveredDemo ? 'Strong' : 'Offline/SMS'),
-            speedKnots: +d.speedKnots || 0,
-            heading: +d.heading || 0,
-            areaName: d.areaName || 'Lake Victoria Patrol Zone',
             syncState: asDeliveredDemo ? 'Delivered' : 'Saved Locally',
-            note: d.note || '',
-            clientEventId,
             offlinePending: !asDeliveredDemo,
           }
           return {
@@ -2079,7 +2353,17 @@ export function Store({ children }) {
             result: { report },
           }
         },
-        runOnline: async () => ({}),
+        runOnline: async () => {
+          patchBranchData(bid, {
+            locationReports: [baseReport, ...((branchState?.locationReports) || [])],
+          })
+          try {
+            await api.createCollectionItem(bid, 'locationReports', baseReport)
+          } catch (err) {
+            if (api.isLikelyNetworkError(err)) throw err
+          }
+          return { report: baseReport }
+        },
       })
     },
 
@@ -2087,83 +2371,99 @@ export function Store({ children }) {
     reportSafetyIncident: d => {
       const clientEventId = d.clientEventId || uid('cli_inc_')
       const ref = 'INC-2026-' + String(Math.floor(10000 + Math.random() * 89999))
+      const nowIso = new Date().toISOString()
+      const curBoats = branchState?.boats || []
+      const curTrips = branchState?.boatTrips || []
+      const boat = curBoats.find(b => b.id === d.boatId)
+      const activeTrip = curTrips.find(tr => tr.boatId === d.boatId && (tr.status === 'Active' || tr.status === 'Overdue'))
+      const reporterName = d.reporterName || authState.user?.name || boat?.captain || 'Captain'
+      const isSafeCheckIn = d.type === 'safe_checkin'
+      const severity = d.severity || (
+        d.type === 'sos' || d.type === 'medical' ? 'Critical'
+          : d.type === 'low_fuel' || d.type === 'breakdown' ? 'High'
+            : d.type === 'overdue' ? 'Medium' : 'Info'
+      )
+      const onlineLocReport = (d.lat != null && d.lng != null) ? {
+        id: uid('loc_'),
+        boatId: d.boatId,
+        tripId: d.tripId || activeTrip?.id || null,
+        lat: +d.lat,
+        lng: +d.lng,
+        accuracyM: +d.accuracyM || 14,
+        source: d.locationSource || 'GPS',
+        capturedAt: d.capturedAt || nowIso,
+        receivedAt: nowIso,
+        batteryPct: d.batteryPct ?? 54,
+        signalQuality: d.signalQuality || 'Strong',
+        speedKnots: isSafeCheckIn ? 6.5 : 0.8,
+        heading: 120,
+        areaName: d.areaName || `${boat?.landingSite || 'Lake Victoria'} Sector`,
+        reporterName,
+        syncState: 'Delivered',
+        note: `Linked to ${ref} (${d.type})`,
+        clientEventId: clientEventId + '_loc',
+        offlinePending: false,
+      } : null
+      const onlineIncident = {
+        id: uid('inc_'),
+        ref,
+        boatId: d.boatId,
+        tripId: d.tripId || activeTrip?.id || null,
+        reporterId: d.reporterId || boat?.captainId || '',
+        reporterName,
+        type: d.type,
+        severity,
+        status: isSafeCheckIn ? 'Closed' : 'Reported',
+        lat: d.lat != null ? +d.lat : null,
+        lng: d.lng != null ? +d.lng : null,
+        accuracyM: +d.accuracyM || 14,
+        locationSource: d.locationSource || 'GPS',
+        areaName: d.areaName || `${boat?.landingSite || 'Lake Victoria'} Sector`,
+        capturedAt: d.capturedAt || nowIso,
+        receivedAt: nowIso,
+        syncState: 'Delivered',
+        fuelRemainingL: d.fuelRemainingL !== '' && d.fuelRemainingL != null ? +d.fuelRemainingL : (boat?.estimatedFuelL ?? null),
+        engineSymptoms: d.engineSymptoms || '',
+        crewAffected: d.crewAffected || '',
+        description: d.description || '',
+        assignedManager: '',
+        acknowledgedAt: null,
+        acknowledgedBy: '',
+        assistanceId: null,
+        clientEventId,
+        offlinePending: false,
+        timeline: [
+          {
+            at: d.capturedAt || nowIso,
+            by: `${reporterName} (${boat?.code || 'Vessel'})`,
+            action: isSafeCheckIn ? 'Safe Check-in · Tuko salama' : `Reported · ${d.type.replace('_', ' ')}`,
+            note: d.description || (onlineLocReport ? `GPS captured (${Number(d.lat).toFixed(4)}, ${Number(d.lng).toFixed(4)} · ±${onlineLocReport.accuracyM}m)` : 'Manual area report'),
+          },
+        ],
+      }
+
       return queueOrRun({
         op: 'reportSafetyIncident',
         label: `Safety report (${d.type})`,
-        payload: { ...d, clientEventId },
+        payload: { ...d, clientEventId, incident: onlineIncident, locReport: onlineLocReport },
         applyLocal: (cur, prev, asDeliveredDemo) => {
           const existing = (cur.safetyIncidents || []).find(i => i.clientEventId === clientEventId)
           if (existing) return { branchPatch: {}, result: { incident: existing, deduplicated: true } }
 
-          const nowIso = new Date().toISOString()
-          const boat = (cur.boats || []).find(b => b.id === d.boatId)
-          const activeTrip = (cur.boatTrips || []).find(tr => tr.boatId === d.boatId && (tr.status === 'Active' || tr.status === 'Overdue'))
-          const reporterName = d.reporterName || prev?.user?.name || boat?.captain || 'Captain'
-          const isSafeCheckIn = d.type === 'safe_checkin'
-
-          const locReport = (d.lat != null && d.lng != null) ? {
-            id: uid('loc_'),
-            boatId: d.boatId,
-            tripId: d.tripId || activeTrip?.id || null,
-            lat: +d.lat,
-            lng: +d.lng,
-            accuracyM: +d.accuracyM || 14,
-            source: d.locationSource || 'GPS',
-            capturedAt: d.capturedAt || nowIso,
+          const locReport = onlineLocReport ? {
+            ...onlineLocReport,
             receivedAt: asDeliveredDemo ? nowIso : null,
-            batteryPct: d.batteryPct ?? 54,
             signalQuality: d.signalQuality || (asDeliveredDemo ? 'Strong' : 'Offline/SMS'),
-            speedKnots: isSafeCheckIn ? 6.5 : 0.8,
-            heading: 120,
-            areaName: d.areaName || `${boat?.landingSite || 'Lake Victoria'} Sector`,
             syncState: asDeliveredDemo ? 'Delivered' : 'Saved Locally',
-            note: `Linked to ${ref} (${d.type})`,
-            clientEventId: clientEventId + '_loc',
             offlinePending: !asDeliveredDemo,
           } : null
 
-          const severity = d.severity || (
-            d.type === 'sos' || d.type === 'medical' ? 'Critical'
-              : d.type === 'low_fuel' || d.type === 'breakdown' ? 'High'
-                : d.type === 'overdue' ? 'Medium' : 'Info'
-          )
-
           const incident = {
-            id: uid('inc_'),
-            ref,
-            boatId: d.boatId,
-            tripId: d.tripId || activeTrip?.id || null,
-            reporterId: d.reporterId || boat?.captainId || '',
-            reporterName,
-            type: d.type,
-            severity,
-            status: isSafeCheckIn ? 'Closed' : 'Reported',
-            lat: d.lat != null ? +d.lat : null,
-            lng: d.lng != null ? +d.lng : null,
-            accuracyM: +d.accuracyM || 14,
-            locationSource: d.locationSource || 'GPS',
-            areaName: d.areaName || `${boat?.landingSite || 'Lake Victoria'} Sector`,
-            capturedAt: d.capturedAt || nowIso,
+            ...onlineIncident,
+            reporterName: d.reporterName || prev?.user?.name || reporterName,
             receivedAt: asDeliveredDemo ? nowIso : null,
             syncState: asDeliveredDemo ? 'Delivered' : 'Saved Locally',
-            fuelRemainingL: d.fuelRemainingL !== '' && d.fuelRemainingL != null ? +d.fuelRemainingL : (boat?.estimatedFuelL ?? null),
-            engineSymptoms: d.engineSymptoms || '',
-            crewAffected: d.crewAffected || '',
-            description: d.description || '',
-            assignedManager: '',
-            acknowledgedAt: null,
-            acknowledgedBy: '',
-            assistanceId: null,
-            clientEventId,
             offlinePending: !asDeliveredDemo,
-            timeline: [
-              {
-                at: d.capturedAt || nowIso,
-                by: `${reporterName} (${boat?.code || 'Vessel'})`,
-                action: isSafeCheckIn ? 'Safe Check-in · Tuko salama' : `Reported · ${d.type.replace('_', ' ')}`,
-                note: d.description || (locReport ? `GPS captured (${Number(d.lat).toFixed(4)}, ${Number(d.lng).toFixed(4)} · ±${locReport.accuracyM}m)` : 'Manual area report'),
-              },
-            ],
           }
 
           const nextBoats = isSafeCheckIn
@@ -2183,7 +2483,27 @@ export function Store({ children }) {
             result: { incident, locationReport: locReport },
           }
         },
-        runOnline: async () => ({}),
+        runOnline: async () => {
+          const nextBoats = isSafeCheckIn
+            ? curBoats
+            : curBoats.map(b => b.id !== d.boatId ? b : {
+                ...b,
+                status: 'Assistance Needed',
+                estimatedFuelL: d.type === 'low_fuel' && d.fuelRemainingL != null ? +d.fuelRemainingL : b.estimatedFuelL,
+              })
+          patchBranchData(bid, {
+            safetyIncidents: [onlineIncident, ...((branchState?.safetyIncidents) || [])],
+            locationReports: onlineLocReport ? [onlineLocReport, ...((branchState?.locationReports) || [])] : ((branchState?.locationReports) || []),
+            boats: nextBoats,
+          })
+          try {
+            if (onlineLocReport) await api.createCollectionItem(bid, 'locationReports', onlineLocReport).catch(() => {})
+            await api.createCollectionItem(bid, 'safetyIncidents', onlineIncident)
+          } catch (err) {
+            if (api.isLikelyNetworkError(err)) throw err
+          }
+          return { incident: onlineIncident, locationReport: onlineLocReport }
+        },
       })
     },
 
@@ -2368,18 +2688,215 @@ export function Store({ children }) {
       })
     },
 
-    // ── Staff (via API) ────────────────────────────────────────────────────────
+    // ── Staff & Vessel Account Provisioning ────────────────────────────────────
     addStaff: async d => {
-      const r = await api.createStaff({ username: d.username, name: d.name, password: d.pin, role: d.role, phone: d.phone || '', branch_ids: d.branch ? [d.branch] : [] })
-      setAuthState(prev => ({ ...prev, staff: [...prev.staff, r] }))
+      const cleanUsername = String(d.username || '').trim().toLowerCase()
+      const boat = (s?.boats || []).find(b => b.id === d.assignedBoatId)
+      const vesselMeta = {
+        assignedBoatId: d.assignedBoatId || '',
+        assignedBoatCode: boat?.code || d.assignedBoatCode || '',
+        assignedBoatName: boat?.name || d.assignedBoatName || '',
+        fishermanId: d.fishermanId || '',
+        supId: d.supId || '',
+        memberPosition: d.memberPosition || '',
+        salary: +d.salary || 0,
+        vesselRole: (d.role === 'Vessel Captain' || d.role === 'Fisherman / Crew') ? d.role : '',
+      }
+      saveVesselLink(cleanUsername, vesselMeta)
+
+      const newLocalUser = {
+        id: uid('u_'),
+        username: cleanUsername,
+        name: String(d.name || '').trim(),
+        role: d.role,
+        phone: d.phone || '',
+        branch: d.branch || 'all',
+        salary: +d.salary || 0,
+        active: d.active !== false,
+        assignedBoatId: vesselMeta.assignedBoatId,
+        assignedBoatCode: vesselMeta.assignedBoatCode,
+        assignedBoatName: vesselMeta.assignedBoatName,
+        fishermanId: vesselMeta.fishermanId,
+        supId: vesselMeta.supId,
+        memberPosition: vesselMeta.memberPosition,
+        pinHash: d.pin ? H(String(d.pin)) : '',
+        module_keys: vesselMeta.vesselRole ? ['captain'] : undefined,
+      }
+
+      if (isDemo || demoOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        setAuthState(prev => ({ ...prev, staff: [...(prev.staff || []), newLocalUser] }))
+        return newLocalUser
+      }
+
+      let r
+      try {
+        r = await api.createStaff({
+          username: cleanUsername,
+          name: newLocalUser.name,
+          password: d.pin,
+          role: d.role,
+          phone: d.phone || '',
+          branch_ids: d.branch && d.branch !== 'all' ? [d.branch] : [],
+          salary: +d.salary || 0,
+          assignedBoatId: vesselMeta.assignedBoatId,
+          fishermanId: vesselMeta.fishermanId,
+        })
+      } catch (err) {
+        if (err?.status === 422 && vesselMeta.vesselRole) {
+          r = await api.createStaff({
+            username: cleanUsername,
+            name: newLocalUser.name,
+            password: d.pin,
+            role: 'Purchasing Officer',
+            phone: d.phone || '',
+            branch_ids: d.branch && d.branch !== 'all' ? [d.branch] : [],
+            module_keys: ['captain'],
+          })
+        } else {
+          throw err
+        }
+      }
+
+      const merged = {
+        ...newLocalUser,
+        ...r,
+        role: d.role,
+        salary: r?.salary ?? newLocalUser.salary,
+        assignedBoatId: r?.assignedBoatId || vesselMeta.assignedBoatId,
+        assignedBoatCode: r?.assignedBoatCode || vesselMeta.assignedBoatCode,
+        assignedBoatName: r?.assignedBoatName || vesselMeta.assignedBoatName,
+        fishermanId: r?.fishermanId || vesselMeta.fishermanId,
+        supId: r?.supId || vesselMeta.supId,
+        memberPosition: r?.memberPosition || vesselMeta.memberPosition,
+        active: r?.active !== false,
+        module_keys: r?.module_keys?.length ? r.module_keys : newLocalUser.module_keys,
+      }
+      setAuthState(prev => ({ ...prev, staff: [...(prev.staff || []), merged] }))
+      return merged
     },
 
     updStaff: async (id, d) => {
-      const patch = { name: d.name, role: d.role, phone: d.phone, active: d.active }
-      if (d.pin) patch.password = d.pin
-      const r = await api.updateStaff(id, patch)
-      setAuthState(prev => ({ ...prev, staff: prev.staff.map(u => u.id !== id ? u : r) }))
+      const existing = (authState.staff || []).find(u => u.id === id)
+      const cleanUsername = String(d.username || existing?.username || '').trim().toLowerCase()
+      const boat = (s?.boats || []).find(b => b.id === (d.assignedBoatId ?? existing?.assignedBoatId))
+      const vesselMeta = {
+        assignedBoatId: d.assignedBoatId !== undefined ? d.assignedBoatId : (existing?.assignedBoatId || ''),
+        assignedBoatCode: boat?.code || d.assignedBoatCode || existing?.assignedBoatCode || '',
+        assignedBoatName: boat?.name || d.assignedBoatName || existing?.assignedBoatName || '',
+        fishermanId: d.fishermanId !== undefined ? d.fishermanId : (existing?.fishermanId || ''),
+        supId: d.supId !== undefined ? d.supId : (existing?.supId || ''),
+        memberPosition: d.memberPosition !== undefined ? d.memberPosition : (existing?.memberPosition || ''),
+        salary: d.salary !== undefined ? (+d.salary || 0) : (+existing?.salary || 0),
+        vesselRole: (d.role === 'Vessel Captain' || d.role === 'Fisherman / Crew') ? d.role : '',
+      }
+      saveVesselLink(cleanUsername, vesselMeta)
+
+      const localPatch = {
+        name: d.name,
+        role: d.role,
+        phone: d.phone || '',
+        branch: d.branch || existing?.branch || 'all',
+        salary: vesselMeta.salary,
+        active: d.active !== false,
+        assignedBoatId: vesselMeta.assignedBoatId,
+        assignedBoatCode: vesselMeta.assignedBoatCode,
+        assignedBoatName: vesselMeta.assignedBoatName,
+        fishermanId: vesselMeta.fishermanId,
+        supId: vesselMeta.supId,
+        memberPosition: vesselMeta.memberPosition,
+        module_keys: vesselMeta.vesselRole ? ['captain'] : undefined,
+        ...(d.pin ? { pinHash: H(String(d.pin)) } : {}),
+      }
+
+      if (isDemo || demoOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        setAuthState(prev => ({
+          ...prev,
+          staff: (prev.staff || []).map(u => u.id !== id ? u : { ...u, ...localPatch }),
+          user: prev.user?.id === id ? { ...prev.user, ...localPatch } : prev.user,
+        }))
+        return { ...existing, ...localPatch }
+      }
+
+      const apiPatch = { name: d.name, role: d.role, phone: d.phone, active: d.active }
+      if (d.pin) apiPatch.password = d.pin
+      let r
+      try {
+        r = await api.updateStaff(id, apiPatch)
+      } catch (err) {
+        if (err?.status === 422 && vesselMeta.vesselRole) {
+          r = await api.updateStaff(id, { ...apiPatch, role: 'Purchasing Officer', module_keys: ['captain'] })
+        } else {
+          throw err
+        }
+      }
+      const merged = { ...existing, ...r, ...localPatch }
+      setAuthState(prev => ({
+        ...prev,
+        staff: (prev.staff || []).map(u => u.id !== id ? u : merged),
+        user: prev.user?.id === id ? { ...prev.user, ...merged } : prev.user,
+      }))
+      return merged
     },
+
+    payStaff: d => queueOrRun({
+      op: 'payStaff',
+      label: `Staff payment: ${d.staffName}`,
+      payload: d,
+      applyLocal: (cur, prev) => {
+        const net = Math.max(0, (+d.gross || 0) - (+d.deduction || 0))
+        const voucher = {
+          id: uid('spay_'),
+          no: 'PAY-EMP-' + String(Date.now()).slice(-4),
+          date: today(),
+          staffId: d.staffId,
+          staffName: d.staffName,
+          role: d.role,
+          type: d.type || 'Mshahara',
+          month: d.month || today().slice(0, 7),
+          gross: +d.gross || 0,
+          deduction: +d.deduction || 0,
+          net,
+          method: d.method || 'M-Pesa',
+          note: d.note || '',
+          paidBy: prev?.user?.name || 'Manager',
+        }
+        return {
+          ...cur,
+          staffPayments: [voucher, ...(cur.staffPayments || [])],
+        }
+      },
+      runOnline: async () => ({}),
+    }),
+
+    runPayroll: d => queueOrRun({
+      op: 'runPayroll',
+      label: `Monthly payroll (${d.month})`,
+      payload: d,
+      applyLocal: (cur, prev) => {
+        const items = (d.items || []).filter(u => (+u.salary || 0) > 0)
+        const vouchers = items.map((u, idx) => ({
+          id: uid('spay_') + idx,
+          no: 'PAY-EMP-' + String(Date.now() + idx).slice(-4),
+          date: today(),
+          staffId: u.id,
+          staffName: u.name,
+          role: u.role,
+          type: 'Mshahara',
+          month: d.month || today().slice(0, 7),
+          gross: +u.salary || 0,
+          deduction: 0,
+          net: +u.salary || 0,
+          method: d.method || 'Benki (CRDB / NMB)',
+          note: `Monthly batch payroll (${d.month})`,
+          paidBy: prev?.user?.name || 'Manager',
+        }))
+        return {
+          ...cur,
+          staffPayments: [...vouchers, ...(cur.staffPayments || [])],
+        }
+      },
+      runOnline: async () => ({}),
+    }),
 
     // ── Legacy compatibility ───────────────────────────────────────────────────
     settleFisherman: d => a.createSeasonSettlement({
@@ -2390,62 +2907,364 @@ export function Store({ children }) {
     }),
 
     createFishermanAccount: async d => {
-      const supPayload = {
-        name: d.name, phone: d.phone, site: d.site || 'Mwanza (Kirumba Mwaloni)',
-        cat: d.cat || 'Individual Fisherman', boat: d.boatName || '',
-        nida: d.nida || '', creditLimit: +d.creditLimit || 2000000, status: 'Active',
+      const existingSupId = d.existingSupId || ''
+      const existingBoatId = d.existingBoatId || ''
+      const site = d.site || SITES[0]
+      const cleanName = String(d.name || '').trim()
+      const cleanBoatName = String(d.boatName || '').trim() || `${cleanName}'s Vessel`
+      const cleanBoatReg = String(d.boatReg || '').trim() || ('TZ-' + String(Math.floor(100 + Math.random() * 899)))
+      const cleanBoatCode = String(d.boatCode || '').trim() || ('MT-' + String(Math.floor(100 + Math.random() * 899)))
+
+      const supPayload = existingSupId
+        ? null
+        : {
+            name: cleanName,
+            phone: d.phone || '',
+            site,
+            cat: d.cat || 'Company-managed Fishermen',
+            source_type: d.source_type || (String(d.cat || '').toLowerCase().includes('independent') ? 'independent' : 'internal'),
+            boat: `${cleanBoatCode} · ${cleanBoatName}`,
+            nida: d.nida || '',
+            creditLimit: +d.creditLimit || 2000000,
+            status: 'Active',
+          }
+
+      const supplierPatch = existingSupId
+        ? {
+            site,
+            boat: `${cleanBoatCode} · ${cleanBoatName}`,
+            creditLimit: +d.creditLimit || 2000000,
+            ...(d.phone ? { phone: d.phone } : {}),
+            ...(d.nida ? { nida: d.nida } : {}),
+          }
+        : null
+
+      const incomingCrew = (d.crewMembers || [])
+        .filter(c => c && String(c.name || '').trim())
+        .map(c => ({
+          name: String(c.name).trim(),
+          role: c.role || 'Crew',
+          phone: c.phone || '',
+          nida: c.nida || '',
+          active: true,
+        }))
+
+      const boatPayload = existingBoatId
+        ? null
+        : {
+            code: cleanBoatCode,
+            regNo: cleanBoatReg,
+            name: cleanBoatName,
+            landingSite: site,
+            ownerType: d.ownerType || (String(d.cat || '').toLowerCase().includes('independent') ? 'Fisherman-owned' : 'Company-managed'),
+            ownerId: existingSupId || '',
+            captainId: existingSupId || '',
+            captain: d.captain || cleanName,
+            captainPhone: d.phone || '',
+            engine: d.engine || 'Yamaha 40HP Enduro',
+            boatType: d.boatType || 'Planked Wooden Mashua (10m)',
+            fuelTankCapacityL: +d.tankCapacity || 150,
+            estimatedFuelL: +d.estimatedFuelL || 0,
+            capacityKg: +d.fishBoxCapacity || 1500,
+            status: 'Operational',
+            crewMembers: incomingCrew,
+          }
+
+      const tempSupId = existingSupId || uid('sup_')
+      const tempBoatId = existingBoatId || uid('boat_')
+
+      const buildCrewRows = (supIdVal, boatIdVal, boatRefName, boatRefReg) => {
+        const rows = [
+          {
+            id: uid('ca_'),
+            boatId: boatIdVal,
+            boatReg: boatRefReg,
+            boatName: boatRefName,
+            supId: supIdVal,
+            fishermanName: d.captain || cleanName,
+            position: 'Captain',
+            accountType: 'Permanent',
+            phone: d.phone || '',
+            nida: d.nida || '',
+            startDate: today(),
+            rateAgreement: 'Captain Share',
+            status: 'Active',
+          },
+          ...incomingCrew.map(m => ({
+            id: uid('ca_'),
+            boatId: boatIdVal,
+            boatReg: boatRefReg,
+            boatName: boatRefName,
+            supId: supIdVal,
+            fishermanName: m.name,
+            position: m.role || 'Crew',
+            accountType: 'Permanent',
+            phone: m.phone || '',
+            nida: m.nida || '',
+            startDate: today(),
+            rateAgreement: '12% Catch Share',
+            status: 'Active',
+          })),
+        ]
+        return rows
       }
-      const boatPayload = {
-        regNo: d.boatReg || '', name: d.boatName || `${d.name}'s Boat`,
-        ownerType: 'Fisherman-owned', ownerId: '',
-        captain: d.captain || d.name, engine: d.engine || '',
-        boatType: d.boatType || 'Planked Wooden Mashua (10m)',
-        status: 'Operational', crewMembers: d.crewMembers || [],
-      }
-      const tempSupId = uid('sup_')
-      const tempBoatId = uid('boat_')
+
+      const crewAssignmentApiPayloads = buildCrewRows(tempSupId, tempBoatId, cleanBoatName, cleanBoatCode || cleanBoatReg).map(r => ({
+        boat_id: r.boatId,
+        boat_reg: r.boatReg,
+        boat_name: r.boatName,
+        supplier_id: r.supId,
+        fisherman_name: r.fishermanName,
+        position: r.position,
+        account_type: r.accountType,
+        phone: r.phone,
+        nida: r.nida,
+        start_date: r.startDate,
+        rate_agreement: r.rateAgreement,
+      }))
+
       const res = await queueOrRun({
         op: 'createFishermanAccount',
-        label: `Create fisherman account: ${d.name}`,
-        payload: { supplier: supPayload, boat: boatPayload },
-        tempId: tempSupId,
-        applyLocal: cur => ({
-          branchPatch: {
-            suppliers: [...(cur.suppliers || []), { id: tempSupId, no: 'SUP-OFF-' + String(Date.now()).slice(-3), ...supPayload, offlinePending: true }],
-            boats: [...(cur.boats || []), { id: tempBoatId, ...boatPayload, ownerId: tempSupId, offlinePending: true }],
-          },
-          result: { itemId: tempSupId },
-        }),
+        label: `Onboard fisherman & boat: ${cleanName}`,
+        payload: {
+          existingSupId,
+          existingBoatId,
+          supplier: supPayload,
+          supplierPatch,
+          boat: boatPayload,
+          boatPatch: existingBoatId
+            ? {
+                captain: d.captain || cleanName,
+                captainPhone: d.phone || '',
+                landingSite: site,
+                ...(incomingCrew.length ? { crewMembers: incomingCrew } : {}),
+              }
+            : null,
+          crewAssignments: crewAssignmentApiPayloads,
+        },
+        tempId: existingSupId ? undefined : tempSupId,
+        applyLocal: (cur, _prev, asDeliveredDemo) => {
+          const curSups = cur.suppliers || []
+          const curBoats = cur.boats || []
+          const curAssigns = cur.boatCrewAssignments || []
+
+          const nextSuppliers = existingSupId
+            ? curSups.map(x => (x.id !== existingSupId ? x : { ...x, ...(supplierPatch || {}), offlinePending: !asDeliveredDemo }))
+            : [
+                ...curSups,
+                {
+                  id: tempSupId,
+                  no: asDeliveredDemo ? `SUP-${String(curSups.length + 1).padStart(3, '0')}` : 'SUP-OFF-' + String(Date.now()).slice(-3),
+                  ...supPayload,
+                  offlinePending: !asDeliveredDemo,
+                },
+              ]
+
+          const existingBoatObj = existingBoatId ? curBoats.find(b => b.id === existingBoatId) : null
+          const resolvedBoatName = existingBoatObj?.name || cleanBoatName
+          const resolvedBoatReg = existingBoatObj?.code || existingBoatObj?.regNo || cleanBoatCode || cleanBoatReg
+
+          const nextBoats = existingBoatId
+            ? curBoats.map(b => {
+                if (b.id !== existingBoatId) return b
+                const prevCrew = Array.isArray(b.crewMembers) ? b.crewMembers : []
+                const mergedCrew = [...prevCrew]
+                incomingCrew.forEach(mc => {
+                  if (!mergedCrew.some(ex => String(ex.name || '').trim().toLowerCase() === mc.name.toLowerCase())) {
+                    mergedCrew.push(mc)
+                  }
+                })
+                return {
+                  ...b,
+                  ownerId: tempSupId,
+                  captainId: tempSupId,
+                  captain: d.captain || cleanName || b.captain,
+                  captainPhone: d.phone || b.captainPhone,
+                  landingSite: site || b.landingSite,
+                  crewMembers: mergedCrew,
+                  offlinePending: !asDeliveredDemo,
+                }
+              })
+            : [
+                ...curBoats,
+                {
+                  id: tempBoatId,
+                  ...boatPayload,
+                  ownerId: tempSupId,
+                  captainId: tempSupId,
+                  offlinePending: !asDeliveredDemo,
+                },
+              ]
+
+          const candidateAssigns = buildCrewRows(tempSupId, tempBoatId, resolvedBoatName, resolvedBoatReg)
+          const existingKeys = new Set(
+            curAssigns
+              .filter(ca => ca.boatId === tempBoatId)
+              .map(ca => String(ca.fishermanName || '').trim().toLowerCase())
+          )
+          const newAssigns = candidateAssigns
+            .filter(ca => {
+              const key = String(ca.fishermanName || '').trim().toLowerCase()
+              if (!key || existingKeys.has(key)) return false
+              existingKeys.add(key)
+              return true
+            })
+            .map(ca => ({ ...ca, offlinePending: !asDeliveredDemo }))
+
+          return {
+            branchPatch: {
+              suppliers: nextSuppliers,
+              boats: nextBoats,
+              boatCrewAssignments: [...newAssigns, ...curAssigns],
+            },
+            result: { itemId: tempSupId, boatId: tempBoatId },
+          }
+        },
         runOnline: async () => {
-          const r = await api.createCollectionItem(bid, 'suppliers', supPayload)
-          const boatR = await api.createCollectionItem(bid, 'boats', { ...boatPayload, ownerId: r.item?.id || '' })
+          let resolvedSupId = existingSupId
+          let createdSup = null
+          if (existingSupId) {
+            await api.patchCollectionItem(bid, 'suppliers', existingSupId, supplierPatch || {}).catch(() => {})
+          } else {
+            const r = await api.createCollectionItem(bid, 'suppliers', supPayload)
+            createdSup = r.item
+            resolvedSupId = r.item?.id || ''
+          }
+
+          let resolvedBoatId = existingBoatId
+          let createdBoat = null
+          if (existingBoatId) {
+            await api.patchCollectionItem(bid, 'boats', existingBoatId, {
+              ownerId: resolvedSupId,
+              captainId: resolvedSupId,
+              captain: d.captain || cleanName,
+              captainPhone: d.phone || '',
+              landingSite: site,
+            }).catch(() => {})
+          } else {
+            const boatR = await api.createCollectionItem(bid, 'boats', {
+              ...boatPayload,
+              ownerId: resolvedSupId,
+              captainId: resolvedSupId,
+            })
+            createdBoat = boatR.item
+            resolvedBoatId = boatR.item?.id || ''
+          }
+
+          const createdAssigns = []
+          for (const ca of crewAssignmentApiPayloads) {
+            try {
+              const ar = await api.assignCrew(bid, {
+                ...ca,
+                boat_id: resolvedBoatId || ca.boat_id,
+                supplier_id: resolvedSupId || ca.supplier_id,
+              })
+              if (ar?.assignment) createdAssigns.push(ar.assignment)
+            } catch {}
+          }
+
           setAuthState(prev => {
             const cur = prev.branchData[bid] || {}
-            return { ...prev, branchData: { ...prev.branchData, [bid]: {
-              ...cur,
-              suppliers: [...(cur.suppliers || []), r.item],
-              boats: [...(cur.boats || []), boatR.item],
-            } } }
+            return {
+              ...prev,
+              branchData: {
+                ...prev.branchData,
+                [bid]: {
+                  ...cur,
+                  suppliers: existingSupId
+                    ? (cur.suppliers || []).map(x => (x.id !== existingSupId ? x : { ...x, ...(supplierPatch || {}) }))
+                    : [...(cur.suppliers || []), createdSup].filter(Boolean),
+                  boats: existingBoatId
+                    ? (cur.boats || []).map(b => (b.id !== existingBoatId ? b : {
+                        ...b,
+                        ownerId: resolvedSupId,
+                        captainId: resolvedSupId,
+                        captain: d.captain || cleanName || b.captain,
+                        landingSite: site || b.landingSite,
+                      }))
+                    : [...(cur.boats || []), createdBoat].filter(Boolean),
+                  boatCrewAssignments: [...createdAssigns, ...(cur.boatCrewAssignments || [])],
+                },
+              },
+            }
           })
-          return { itemId: r.item?.id }
+          return { itemId: resolvedSupId, boatId: resolvedBoatId }
         },
       })
       return res?.itemId || tempSupId
     },
 
-    updateBoatCrew: (boatId, crewMembers) => queueOrRun({
-      op: 'updateBoatCrew',
-      label: 'Update boat crew roster',
-      payload: { boatId, crewMembers },
-      applyLocal: cur => ({
-        ...cur,
-        boats: (cur.boats || []).map(b => b.id !== boatId ? b : { ...b, crewMembers, offlinePending: true }),
-      }),
-      runOnline: () => mutation(
-        d => ({ ...d, boats: d.boats.map(b => b.id !== boatId ? b : { ...b, crewMembers }) }),
-        () => api.patchCollectionItem(bid, 'boats', boatId, { crewMembers })
-      ),
-    }),
+    updateBoatCrew: (boatId, crewMembers, addedMember = null) => {
+      const boatObj = (s?.boats || []).find(b => b.id === boatId)
+      const assignmentRow = addedMember?.name
+        ? {
+            id: uid('ca_'),
+            boatId,
+            boatReg: boatObj?.code || boatObj?.regNo || '',
+            boatName: boatObj?.name || '',
+            supId: boatObj?.ownerId || boatObj?.captainId || '',
+            fishermanName: addedMember.name.trim(),
+            position: addedMember.role || 'Crew',
+            accountType: 'Permanent',
+            phone: addedMember.phone || '',
+            nida: addedMember.nida || '',
+            startDate: today(),
+            rateAgreement: '12% Catch Share',
+            status: 'Active',
+          }
+        : null
+      const assignmentApiPayload = assignmentRow
+        ? {
+            boat_id: assignmentRow.boatId,
+            boat_reg: assignmentRow.boatReg,
+            boat_name: assignmentRow.boatName,
+            supplier_id: assignmentRow.supId,
+            fisherman_name: assignmentRow.fishermanName,
+            position: assignmentRow.position,
+            account_type: assignmentRow.accountType,
+            phone: assignmentRow.phone,
+            nida: assignmentRow.nida,
+            start_date: assignmentRow.startDate,
+            rate_agreement: assignmentRow.rateAgreement,
+          }
+        : null
+
+      return queueOrRun({
+        op: 'updateBoatCrew',
+        label: 'Update boat crew roster',
+        payload: { boatId, crewMembers, crewAssignment: assignmentApiPayload },
+        applyLocal: (cur, _prev, asDeliveredDemo) => {
+          const curAssigns = cur.boatCrewAssignments || []
+          const alreadyExists = assignmentRow && curAssigns.some(
+            ca => ca.boatId === boatId && String(ca.fishermanName || '').trim().toLowerCase() === assignmentRow.fishermanName.toLowerCase()
+          )
+          return {
+            branchPatch: {
+              boats: (cur.boats || []).map(b => (b.id !== boatId ? b : { ...b, crewMembers, offlinePending: !asDeliveredDemo })),
+              boatCrewAssignments: assignmentRow && !alreadyExists
+                ? [{ ...assignmentRow, offlinePending: !asDeliveredDemo }, ...curAssigns]
+                : curAssigns,
+            },
+          }
+        },
+        runOnline: () =>
+          mutation(
+            dt => ({
+              ...dt,
+              boats: dt.boats.map(b => (b.id !== boatId ? b : { ...b, crewMembers })),
+              boatCrewAssignments: assignmentRow
+                ? [assignmentRow, ...(dt.boatCrewAssignments || [])]
+                : (dt.boatCrewAssignments || []),
+            }),
+            async () => {
+              await api.patchCollectionItem(bid, 'boats', boatId, { crewMembers })
+              if (assignmentApiPayload) {
+                await api.assignCrew(bid, assignmentApiPayload).catch(() => {})
+              }
+            }
+          ),
+      })
+    },
 
     updateCrewAssignment: (id, d) => queueOrRun({
       op: 'updateCrewAssignment',

@@ -217,90 +217,90 @@ export default function Maintenance() {
       </div>
 
       {/* Top Fleet Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Total Fleet & Operational Rate */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Jumla ya Boti Zilizosajiliwa', 'Total Registered Fleet')}
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+                {t('Boti Zilizosajiliwa', 'Total Fleet')}
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-black font-mono text-slate-900">{totalBoats}</span>
-                <span className="text-xs text-slate-500 font-medium">{t('Boti Zilizopo', 'Boats Active')}</span>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl sm:text-2xl font-black font-mono text-slate-900 tabular-nums">{totalBoats}</span>
+                <span className="text-[11px] text-slate-500 font-medium truncate">{t('Zilizopo', 'Active')}</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-100 text-blue-800">
-              <Ship size={20} />
+            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-100 text-blue-800 shrink-0">
+              <Ship size={18} />
             </div>
           </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">{t('Kiwango cha Utendaji:', 'Operational Rate:')}</span>
-            <span className="font-bold text-emerald-700">{operationalPct}% {t('Tayari Ziwani', 'Ready for Lake')}</span>
+          <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
+            <span className="text-slate-500 truncate">{t('Utendaji:', 'Operational:')}</span>
+            <span className="font-bold text-emerald-700 truncate">{operationalPct}% {t('Tayari', 'Ready')}</span>
           </div>
         </div>
 
         {/* Active Work Orders */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Matengenezo Yanayoendelea', 'Active Repairs & Service')}
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+                {t('Matengenezo Hai', 'Active Repairs')}
               </span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-black font-mono text-amber-600">{activeOrders}</span>
-                <span className="text-xs text-slate-500 font-medium">{t('Zinakarabatiwa', 'Under Maintenance')}</span>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl sm:text-2xl font-black font-mono text-amber-600 tabular-nums">{activeOrders}</span>
+                <span className="text-[11px] text-slate-500 font-medium truncate">{t('Oda Wazi', 'In Service')}</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800">
-              <Wrench size={20} />
+            <div className="p-2 sm:p-2.5 rounded-xl bg-amber-100 text-amber-800 shrink-0">
+              <Wrench size={18} />
             </div>
           </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">{t('Karakana:', 'Workshop:')}</span>
-            <span className="font-medium text-slate-700">Mwanza Port Marine</span>
+          <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
+            <span className="text-slate-500 truncate">{t('Karakana:', 'Workshop:')}</span>
+            <span className="font-medium text-slate-700 truncate">Mwanza Port</span>
           </div>
         </div>
 
         {/* Total Maintenance Investment */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Jumla ya Gharama za Matengenezo', 'Total Maintenance Spend')}
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+                {t('Gharama za Ukarabati', 'Maint Spend')}
               </span>
-              <span className="text-2xl font-black font-mono text-slate-900 mt-1 block">
+              <span className="text-base sm:text-2xl font-black font-mono text-slate-900 mt-1 block truncate tabular-nums">
                 {tzs(totalSpend)}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-100 text-slate-700">
-              <TrendingUp size={20} />
+            <div className="p-2 sm:p-2.5 rounded-xl bg-slate-100 text-slate-700 shrink-0">
+              <TrendingUp size={18} />
             </div>
           </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">{t('Vipuri & Ufundi:', 'Parts & Labor:')}</span>
-            <span className="font-bold font-mono text-slate-800">{orders.length} {t('Zimekamilika / Zinazoendelea', 'Completed / Active')}</span>
+          <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
+            <span className="text-slate-500 truncate">{t('Vipuri & Ufundi:', 'Parts & Labor:')}</span>
+            <span className="font-bold font-mono text-slate-800 truncate">{orders.length} {t('oda', 'orders')}</span>
           </div>
         </div>
 
         {/* Recoverable Maintenance Debt */}
-        <div className="bg-white rounded-xl border border-amber-200 bg-amber-50/20 p-4 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block">
-                {t('Deni Linalokatwa Kwenye Samaki', 'Recoverable Debt (Assisted)')}
+        <div className="min-w-0 bg-amber-50/30 rounded-xl border border-amber-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-amber-800 uppercase tracking-wider block truncate">
+                {t('Deni Linalokatwa', 'Recoverable Debt')}
               </span>
-              <span className="text-2xl font-black font-mono text-amber-950 mt-1 block">
+              <span className="text-base sm:text-2xl font-black font-mono text-amber-950 mt-1 block truncate tabular-nums">
                 {tzs(totalRecoverableDebt)}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800">
-              <DollarSign size={20} />
+            <div className="p-2 sm:p-2.5 rounded-xl bg-amber-100 text-amber-800 shrink-0">
+              <DollarSign size={18} />
             </div>
           </div>
-          <div className="mt-3 pt-3 border-t border-amber-100 flex items-center justify-between text-xs text-amber-900">
-            <span>{t('Linakatwa moja kwa moja:', 'Deducted automatically on:')}</span>
-            <span className="font-bold">{t('Samaki Wajao', 'Next Fish Catch')}</span>
+          <div className="mt-2.5 pt-2 border-t border-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px] text-amber-900">
+            <span className="truncate">{t('Makato:', 'Offset:')}</span>
+            <span className="font-bold truncate">{t('Samaki Wajao', 'Next Catch')}</span>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   APIProvider,
   APILoadingStatus,
@@ -262,6 +262,17 @@ export default function FleetMap({
     return { km, bearing, etaMin }
   }, [activeSelection, originInfo])
 
+  const prevTargetKeyRef = useRef('')
+  useEffect(() => {
+    if (!activeSelection?.boat?.id || !activeSelection?.coords) return
+    const key = `${activeSelection.boat.id}:${activeSelection.coords.lat.toFixed(5)}:${activeSelection.coords.lng.toFixed(5)}`
+    if (prevTargetKeyRef.current && prevTargetKeyRef.current !== key) {
+      setFollowMode(true)
+      setFocusTrigger(v => v + 1)
+    }
+    prevTargetKeyRef.current = key
+  }, [activeSelection?.boat?.id, activeSelection?.coords?.lat, activeSelection?.coords?.lng])
+
   const focusBoat = useCallback(
     item => {
       if (onSelectBoat) onSelectBoat(item.boat.id)
@@ -313,12 +324,12 @@ export default function FleetMap({
     layout === 'stacked'
       ? stickyCompactMobile
         ? mobileExpanded
-          ? 'h-[310px] sm:h-[360px] lg:h-[clamp(270px,45dvh,400px)]'
-          : 'h-[230px] sm:h-[260px] lg:h-[clamp(270px,45dvh,400px)]'
-        : 'h-[310px] sm:h-[370px] lg:h-[clamp(280px,46dvh,420px)]'
+          ? 'h-[280px] sm:h-[360px] lg:h-[clamp(270px,45dvh,400px)]'
+          : 'h-[195px] sm:h-[250px] lg:h-[clamp(270px,45dvh,400px)]'
+        : 'h-[280px] sm:h-[370px] lg:h-[clamp(280px,46dvh,420px)]'
       : compact
-        ? 'h-[320px] sm:h-[380px]'
-        : 'h-[360px] sm:h-[450px]'
+        ? 'h-[290px] sm:h-[380px]'
+        : 'h-[320px] sm:h-[450px]'
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
@@ -799,18 +810,18 @@ export default function FleetMap({
                         {t(activeSelection.freshness.labelSw, activeSelection.freshness.labelEn)}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 m-0 mt-0.5 truncate">
+                    <p className="text-xs text-slate-500 m-0 mt-0.5 leading-snug break-words">
                       {activeSelection.boat.captain} · {activeSelection.boat.landingSite}
                       {activeSelection.latestLoc?.areaName ? ` · ${activeSelection.latestLoc.areaName}` : ''}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                     {activeSelection.openIncidents.length > 0 && onDispatchAssistance ? (
                       <button
                         type="button"
                         onClick={() => onDispatchAssistance(activeSelection.openIncidents[0])}
-                        className="btn-accent text-xs py-1.5 px-3"
+                        className="btn-accent justify-center min-h-[40px] text-xs py-1.5 px-3"
                       >
                         <AlertTriangle size={13} />
                         {t('Tuma Msaada', 'Dispatch Aid')}
@@ -819,7 +830,7 @@ export default function FleetMap({
                       <button
                         type="button"
                         onClick={() => onReportIncident(activeSelection.boat.id)}
-                        className="btn-secondary text-xs py-1.5 px-3 text-rose-700 border-rose-200 hover:bg-rose-50"
+                        className="btn-secondary justify-center min-h-[40px] text-xs py-1.5 px-3 text-rose-700 border-rose-200 hover:bg-rose-50"
                       >
                         <ShieldAlert size={13} />
                         {t('Ripoti', 'Report')}
@@ -828,17 +839,17 @@ export default function FleetMap({
 
                     <a
                       href={`tel:${(activeSelection.boat.captainPhone || '').replace(/\s+/g, '')}`}
-                      className="btn-secondary text-xs py-1.5 px-3 no-underline"
+                      className="btn-secondary justify-center min-h-[40px] text-xs py-1.5 px-3 no-underline"
                     >
                       <Phone size={13} />
-                      <span className="hidden sm:inline">{t('Piga', 'Call')}</span>
+                      <span>{t('Piga', 'Call')}</span>
                     </a>
 
                     {onOpenBoatProfile && (
                       <button
                         type="button"
                         onClick={() => onOpenBoatProfile(activeSelection.boat.id)}
-                        className="btn-primary text-xs py-1.5 px-3"
+                        className="btn-primary col-span-2 sm:col-span-1 justify-center min-h-[40px] text-xs py-1.5 px-3"
                       >
                         <Ship size={13} />
                         {t('Wasifu wa Boti', 'Boat Profile')}
@@ -860,8 +871,8 @@ export default function FleetMap({
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 text-xs">
+                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0">
                     <span className="text-[10px] text-slate-500 block">{t('Eneo la Mwisho', 'Last GPS')}</span>
                     <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums truncate">
                       {activeSelection.latestLoc
@@ -873,7 +884,7 @@ export default function FleetMap({
                     </span>
                   </div>
 
-                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0">
                     <span className="text-[10px] text-slate-500 block">{t('Mafuta & Safari', 'Fuel & Trip')}</span>
                     <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums truncate">
                       {activeSelection.boat.estimatedFuelL ?? 0}L / {activeSelection.boat.fuelTankCapacityL || 120}L
@@ -883,13 +894,15 @@ export default function FleetMap({
                     </span>
                   </div>
 
-                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <span className="text-[10px] text-slate-500 block">{t('Mawasiliano', 'Signal')}</span>
-                    <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-800 mt-0.5">
-                      {activeSelection.latestLoc?.signalQuality === 'None' ? <WifiOff size={12} className="text-slate-400" /> : <Radio size={12} className="text-emerald-600" />}
-                      {activeSelection.latestLoc?.signalQuality || 'Unknown'}
-                    </span>
-                    <span className="text-[10px] text-slate-500 block truncate">
+                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 col-span-2 sm:col-span-1 flex sm:block items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">{t('Mawasiliano', 'Signal')}</span>
+                      <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-800 mt-0.5">
+                        {activeSelection.latestLoc?.signalQuality === 'None' ? <WifiOff size={12} className="text-slate-400" /> : <Radio size={12} className="text-emerald-600" />}
+                        {activeSelection.latestLoc?.signalQuality || 'Unknown'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-600 block leading-snug break-words">
                       {activeSelection.latestLoc?.areaName || activeSelection.boat.landingSite}
                     </span>
                   </div>
@@ -963,7 +976,7 @@ export default function FleetMap({
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 col-span-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-[10px] text-slate-500 block">{t('Eneo / Sekta', 'Sector / Area')}</span>
-                        <b className="text-xs text-slate-800 truncate block">
+                        <b className="text-xs text-slate-800 leading-snug break-words block">
                           {activeSelection.latestLoc?.areaName || activeSelection.boat.landingSite}
                         </b>
                       </div>

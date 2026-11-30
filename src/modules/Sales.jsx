@@ -229,22 +229,22 @@ export default function Sales() {
                           <span className="text-[11px] font-mono text-blue-700">{x.no} · {x.date}</span>
                         </div>
                       </div>
-                      <Badge variant={x.dis.st === 'Delivered' ? 'green' : 'amber'}>
-                        {x.dis.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Njiani', 'Transit')}
+                      <Badge variant={x.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                        {x.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Njiani', 'Transit')}
                       </Badge>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2 border border-slate-100">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">{t('Samaki', 'Qty')}</span>
-                        <b className="font-mono text-slate-900">{f(x.kg)} kg</b>
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-slate-400 block truncate">{t('Samaki', 'Qty')}</span>
+                        <b className="font-mono text-slate-900 block truncate tabular-nums">{f(x.kg)} kg</b>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">{t('Jumla', 'Total')}</span>
-                        <b className="font-mono text-slate-900">{tzs(saleTotal)}</b>
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-slate-400 block truncate">{t('Jumla', 'Total')}</span>
+                        <b className="font-mono text-slate-900 block truncate tabular-nums">{tzs(saleTotal)}</b>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">{t('Salio', 'Due')}</span>
-                        <b className={`font-mono ${balDue > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(balDue)}</b>
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-slate-400 block truncate">{t('Salio', 'Due')}</span>
+                        <b className={`font-mono block truncate tabular-nums ${balDue > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(balDue)}</b>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -327,10 +327,10 @@ export default function Sales() {
                         </b>
                       </td>
                       <td>
-                        <Badge variant={x.dis.st === 'Delivered' ? 'green' : 'amber'}>
-                          {x.dis.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
+                        <Badge variant={x.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                          {x.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
                         </Badge>
-                        <small className="block text-slate-400">{x.dis.veh || 'KYC Truck'}</small>
+                        <small className="block text-slate-400">{x.dis?.veh || 'KYC Truck'}</small>
                       </td>
                       <td className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -467,8 +467,8 @@ export default function Sales() {
             title={`${t('Maelezo ya Ankara ya Mauzo:', 'Sales Invoice Details:')} ${viewSale.no}`}
             subtitle={`${cusObj?.name || viewSale.cus} · ${viewSale.date}`}
             badge={
-              <Badge variant={viewSale.dis.st === 'Delivered' ? 'green' : 'amber'}>
-                {viewSale.dis.st === 'Delivered' ? t('Imefika Kiwandani', 'Delivered') : t('Iko Njiani', 'In transit')}
+              <Badge variant={viewSale.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                {viewSale.dis?.st === 'Delivered' ? t('Imefika Kiwandani', 'Delivered') : t('Iko Njiani', 'In transit')}
               </Badge>
             }
             onClose={() => setViewSale(null)}
@@ -483,8 +483,8 @@ export default function Sales() {
               { label: t('Jumla ya Ankara', 'Total Invoiced'), value: tzs(saleTotal), mono: true, highlight: true },
               { label: t('Kiasi Kilicholipwa', 'Paid Amount'), value: tzs(viewSale.paid), mono: true },
               { label: t('Salio la Deni', 'Balance Due'), value: tzs(balDue), mono: true, highlight: balDue > 0 },
-              { label: t('Gari la Baridi', 'Refrigerated Vehicle'), value: viewSale.dis.veh || 'KYC Truck', mono: true },
-              { label: t('Dereva', 'Driver'), value: viewSale.dis.drv || 'Assigned Driver' },
+              { label: t('Gari la Baridi', 'Refrigerated Vehicle'), value: viewSale.dis?.veh || 'KYC Truck', mono: true },
+              { label: t('Dereva', 'Driver'), value: viewSale.dis?.drv || 'Assigned Driver' },
             ]}
             actions={
               <>
@@ -770,7 +770,7 @@ export default function Sales() {
             [t('Jumla ya Ankara', 'Gross Total Invoiced'), tzs(inv.kg * inv.price)],
             [t('Malipo ya Awali', 'Initial Payment Received'), tzs(inv.paid)],
             [t('Salio la Deni', 'Outstanding Receivable'), tzs(inv.kg * inv.price - inv.paid)],
-            [t('Mizigo (FIFO)', 'Allocated Batches (FIFO)'), inv.alloc.map(l => s.batches.find(b => b.id === l.b)?.no).join(', ')]
+            [t('Mizigo (FIFO)', 'Allocated Batches (FIFO)'), (inv.alloc || []).map(l => (s.batches || []).find(b => b.id === l.b)?.no).filter(Boolean).join(', ') || 'FIFO Auto']
           ]}
           onClose={() => setInv(null)}
         />

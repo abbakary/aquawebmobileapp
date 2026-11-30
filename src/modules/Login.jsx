@@ -10,7 +10,7 @@ import {
   ChevronLeft,
   WifiOff
 } from 'lucide-react'
-import { useS } from '../store'
+import { useS, getDefaultHomeTab } from '../store'
 import { useDevice } from '../device'
 import { Field, Modal } from '../ui'
 import { LangToggle } from '../i18n'
@@ -35,8 +35,8 @@ export default function Login({ go }) {
     setLoading(true)
     setErr('')
     try {
-      await x.login(u.trim().toLowerCase(), p.trim())
-      go('home')
+      const res = await x.login(u.trim().toLowerCase(), p.trim())
+      go(getDefaultHomeTab(res?.user))
     } catch (e) {
       setErr(e?.message || t('Jina la mtumiaji au nywila si sahihi.', 'Incorrect username or password.'))
     } finally {

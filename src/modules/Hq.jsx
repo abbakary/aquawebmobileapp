@@ -123,19 +123,19 @@ export default function Hq({ go }) {
             {t(`Muhtasari wa matawi yote ya ${T?.name || 'Kampuni'} Ziwa Victoria na Ziwa Tanganyika.`, `Cross-branch consolidation for ${T?.name || 'Fisheries Group'} across Lake Victoria & Lake Tanganyika value chains.`)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold overflow-x-auto no-scrollbar">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+          <div className="grid grid-cols-3 sm:flex bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold w-full sm:w-auto">
             {['7 days', '30 days', 'All time'].map(p => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 rounded-md whitespace-nowrap transition ${period === p ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-3 py-1.5 rounded-md text-center whitespace-nowrap transition ${period === p ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 {p === '7 days' ? t('Siku 7', '7 days') : p === '30 days' ? t('Siku 30', '30 days') : t('Muda Wote', 'All time')}
               </button>
             ))}
           </div>
-          <button onClick={() => setOpen(true)} className="btn-primary text-xs">
+          <button onClick={() => setOpen(true)} className="btn-primary w-full sm:w-auto justify-center min-h-[40px] text-xs">
             <Plus size={14} /> {t('Ongeza Kituo', 'Add Station')}
           </button>
         </div>
@@ -286,17 +286,17 @@ export default function Hq({ go }) {
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2 text-[11px]">
-                  <div>
-                    <span className="text-slate-400 block">{t('Manunuzi', 'Bought')}</span>
-                    <b className="font-mono text-slate-800">{f(r.m.bkg)} kg</b>
+                  <div className="min-w-0">
+                    <span className="text-slate-400 block truncate">{t('Manunuzi', 'Bought')}</span>
+                    <b className="font-mono text-slate-800 block truncate tabular-nums">{f(r.m.bkg)} kg</b>
                   </div>
-                  <div>
-                    <span className="text-slate-400 block">{t('Mauzo', 'Sold')}</span>
-                    <b className="font-mono text-slate-800">{f(r.m.skg)} kg</b>
+                  <div className="min-w-0">
+                    <span className="text-slate-400 block truncate">{t('Mauzo', 'Sold')}</span>
+                    <b className="font-mono text-slate-800 block truncate tabular-nums">{f(r.m.skg)} kg</b>
                   </div>
-                  <div>
-                    <span className="text-slate-400 block">{t('Stoo', 'Stock')}</span>
-                    <b className="font-mono text-blue-800">{f(r.m.stk)} kg</b>
+                  <div className="min-w-0">
+                    <span className="text-slate-400 block truncate">{t('Stoo', 'Stock')}</span>
+                    <b className="font-mono text-blue-800 block truncate tabular-nums">{f(r.m.stk)} kg</b>
                   </div>
                 </div>
 

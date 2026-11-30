@@ -215,29 +215,29 @@ export default function Home({ go }) {
 
         {/* Control Room Quick Attention Card on Mobile */}
         <div className="mobile-card p-3.5 bg-gradient-to-br from-[#042242] to-[#0b3a8c] text-white border-0 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 block">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 block truncate">
                 {t('CHUMBA CHA UDHIBITI · BOTI ZIWANI', 'CONTROL ROOM · LIVE FLEET')}
               </span>
-              <b className="text-sm text-white block mt-0.5">
+              <b className="text-sm text-white block mt-0.5 truncate">
                 {atSeaBoats.length} {t('Ziwani', 'At Sea')} · {openIncidents.length} {t('Tahadhari Wazi', 'Open Alerts')}
               </b>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => go('fleet')}
-                className="px-2.5 py-1.5 rounded-lg bg-[#18b8b2] text-[#042242] text-[11px] font-extrabold inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#18b8b2] text-[#042242] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Navigation size={12} /> {t('Ramani', 'Map')}
+                <Navigation size={13} /> {t('Ramani', 'Map')}
               </button>
               <button
                 type="button"
                 onClick={() => go('captain')}
-                className="px-2.5 py-1.5 rounded-lg bg-white/15 text-white text-[11px] font-bold inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Compass size={12} /> {t('Nahodha', 'Captain')}
+                <Compass size={13} /> {t('Nahodha', 'Captain')}
               </button>
             </div>
           </div>
@@ -357,7 +357,7 @@ export default function Home({ go }) {
 
         {/* Purchases vs Sales (kg) Chart Card */}
         <div className="mobile-card p-3.5">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
             <h3 className="text-[14px] font-extrabold text-slate-900 m-0">
               {t('Manunuzi dhidi ya Mauzo (kg)', 'Purchases vs Sales (kg)')}
             </h3>

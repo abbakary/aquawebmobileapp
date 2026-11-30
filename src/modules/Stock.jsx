@@ -275,16 +275,16 @@ export default function Stock({ go }) {
           })}
         </div>
 
-        <div className="flex items-center gap-2 border-b border-slate-200">
+        <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setTab('live')}
-            className={`pb-3 px-2 text-xs font-bold border-b-2 transition ${tab === 'live' ? 'border-blue-700 text-blue-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            className={`pb-3 px-2 text-xs font-bold border-b-2 whitespace-nowrap shrink-0 transition ${tab === 'live' ? 'border-blue-700 text-blue-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
           >
             {t('Jedwali la Stoo ya Sasa', 'Live Inventory Matrix')} ({speciesRows.length} {t('Aina', 'Categories')})
           </button>
           <button
             onClick={() => setTab('batches')}
-            className={`pb-3 px-2 text-xs font-bold border-b-2 transition ${tab === 'batches' ? 'border-blue-700 text-blue-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            className={`pb-3 px-2 text-xs font-bold border-b-2 whitespace-nowrap shrink-0 transition ${tab === 'batches' ? 'border-blue-700 text-blue-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
           >
             {t('Mizigo Iliyopo & Ufuatiliaji', 'Active Batches & Lot Traceability')} ({live.length})
           </button>
@@ -292,17 +292,59 @@ export default function Stock({ go }) {
 
         {tab === 'live' ? (
           <div className="panel p-0 overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 m-0">{t('Jedwali la Stoo ya Samaki', 'Live Seafood Inventory Table')}</h3>
                 <p className="text-xs text-slate-500 m-0">{t('Uwiano wa moja kwa moja wa Samaki Waliopokelewa, Waliouzwa, na Waliopo Stoo', 'Real-time reconciliation of Received, Dispatched, and On-Hand Fish')}</p>
               </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
                 <span>{t('Jumla Iliyopo', 'Total Available')}: <strong>{f(totalAvailable)} kg</strong></span>
                 <span>{t('Thamani', 'Valuation')}: <strong className="text-emerald-700">{tzs(totalValuation)}</strong></span>
               </div>
             </div>
-            <div className="data-table-wrap border-0 rounded-none">
+
+            {/* Mobile Live Inventory Cards */}
+            <div className="md:hidden p-3 flex flex-col gap-2.5 bg-slate-50/40">
+              {speciesRows.map(row => (
+                <div key={`mob-${row.sp}-${row.grade}`} className="mobile-card flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FishPhoto sp={row.sp} size={40} />
+                      <div className="min-w-0">
+                        <b className="text-sm text-slate-900 block truncate">{spLabel(row.sp)}</b>
+                        <span className="text-[11px] font-semibold text-blue-800">{t('Daraja', 'Grade')} {row.grade}</span>
+                      </div>
+                    </div>
+                    <Badge variant={row.available > 0 ? 'green' : 'neutral'}>
+                      {row.available > 0 ? t('Ipo Stoo', 'In Stock') : t('Imeisha', 'Depleted')}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">{t('Waliopo Stoo', 'Available')}</span>
+                      <b className="font-mono text-emerald-700 tabular-nums">{f(row.available)} kg</b>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-500 block">{t('Thamani', 'Est. Value')}</span>
+                      <b className="font-mono text-slate-900 tabular-nums">{tzs(row.valuation)}</b>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">{t('Waliopokelewa', 'Received')}</span>
+                      <span className="font-mono text-slate-700 tabular-nums">{f(row.received)} kg</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-500 block">{t('Waliouzwa', 'Sold')}</span>
+                      <span className="font-mono text-slate-700 tabular-nums">{f(row.sold)} kg</span>
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    <ViewBtn onClick={() => setViewStockRow(row)} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block data-table-wrap border-0 rounded-none">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -344,7 +386,47 @@ export default function Stock({ go }) {
           </div>
         ) : (
           <div className="panel p-0 overflow-hidden">
-            <div className="data-table-wrap border-0 rounded-none">
+            {/* Mobile Batches Cards */}
+            <div className="md:hidden p-3 flex flex-col gap-2.5 bg-slate-50/40">
+              {[...s.batches].reverse().map(b => {
+                const supObj = s.suppliers.find(x => x.id === b.sup)
+                const unitLanded = landed(s, b)
+                return (
+                  <div key={`mob-b-${b.id}`} className="mobile-card flex flex-col gap-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FishPhoto sp={b.sp} size={38} />
+                        <div className="min-w-0">
+                          <b className="text-sm text-slate-900 block truncate">{spLabel(b.sp)} · {t('Daraja', 'Grade')} {b.grade}</b>
+                          <span className="text-[11px] font-mono text-blue-700 block truncate">{b.no} · {b.site}</span>
+                        </div>
+                      </div>
+                      <Badge variant={b.rem > 0 ? 'green' : 'neutral'}>{f(b.rem)} kg</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">{t('Mvuvi & Ghala', 'Supplier & Room')}</span>
+                        <b className="text-slate-800 block truncate">{supObj?.name || b.sup}</b>
+                        <span className="text-[10.5px] text-slate-500 block truncate">{W(b)}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-500 block">{t('Salio / Gharama', 'Balance / Cost')}</span>
+                        <b className="font-mono text-slate-900 tabular-nums block">{f(b.rem)} / {f(b.kg)} kg</b>
+                        <span className="text-[10.5px] font-mono text-emerald-700 tabular-nums">{tzs(unitLanded)}/kg</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <ViewBtn onClick={() => setSelectedBatch(b)} />
+                      <button onClick={() => setTraceBatch(b)} className="btn-secondary text-xs px-3 py-1.5">
+                        <QrCode size={13} /> {t('Fuatilia & QR', 'Trace & QR')}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="hidden md:block data-table-wrap border-0 rounded-none">
               <table className="data-table">
                 <thead>
                   <tr>
