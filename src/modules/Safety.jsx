@@ -472,20 +472,25 @@ export default function Safety({ go, mode = 'auto' }) {
                 boatTrips={s?.boatTrips || []}
                 selectedBoatId={activeIncident?.boatId}
                 compact
-                onSelectBoat={b => {
-                  const openForBoat = incidents.find(i => i.boatId === b.id && i.status !== 'Closed')
+                onSelectBoat={idOrBoat => {
+                  const bId = typeof idOrBoat === 'string' ? idOrBoat : idOrBoat?.id
+                  const openForBoat = incidents.find(i => i.boatId === bId && i.status !== 'Closed')
                   if (openForBoat) {
                     setSelectedIncidentId(openForBoat.id)
                   }
                 }}
-                onOpenBoatProfile={b => openBoatProfile(b.id, 'location')}
-                onDispatchAssistance={b => {
-                  const openForBoat = incidents.find(i => i.boatId === b.id && i.status !== 'Closed')
+                onOpenBoatProfile={idOrBoat => {
+                  const bId = typeof idOrBoat === 'string' ? idOrBoat : idOrBoat?.id
+                  if (bId) openBoatProfile(bId, 'location')
+                }}
+                onDispatchAssistance={incOrBoat => {
+                  const bId = incOrBoat?.boatId || incOrBoat?.id
+                  const openForBoat = incOrBoat?.boatId ? incOrBoat : incidents.find(i => i.boatId === bId && i.status !== 'Closed')
                   if (openForBoat) {
                     setSelectedIncidentId(openForBoat.id)
                     setDispatchModalInc(openForBoat)
-                  } else {
-                    setReportDefaultBoat(b.id)
+                  } else if (bId) {
+                    setReportDefaultBoat(bId)
                     setReportDefaultType('low_fuel')
                     setReportModal(true)
                   }

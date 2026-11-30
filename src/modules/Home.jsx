@@ -727,13 +727,17 @@ export default function Home({ go }) {
               safetyIncidents={s.safetyIncidents || []}
               boatTrips={s.boatTrips || []}
               compact
-              onOpenBoatProfile={b => openBoatProfile(b.id, 'location')}
-              onDispatchAssistance={b => {
-                const openForBoat = openIncidents.find(i => i.boatId === b.id)
+              onOpenBoatProfile={idOrBoat => {
+                const bId = typeof idOrBoat === 'string' ? idOrBoat : idOrBoat?.id
+                if (bId) openBoatProfile(bId, 'location')
+              }}
+              onDispatchAssistance={incOrBoat => {
+                const bId = incOrBoat?.boatId || incOrBoat?.id
+                const openForBoat = incOrBoat?.boatId ? incOrBoat : openIncidents.find(i => i.boatId === bId)
                 if (openForBoat) {
                   setDispatchInc(openForBoat)
-                } else {
-                  setIncidentModalBoatId(b.id)
+                } else if (bId) {
+                  setIncidentModalBoatId(bId)
                   setIncidentModalOpen(true)
                 }
               }}

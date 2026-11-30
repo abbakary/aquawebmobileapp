@@ -23,7 +23,8 @@ import {
   Play,
   Flag,
   Map as MapIcon,
-  List
+  List,
+  Search
 } from 'lucide-react'
 import {
   useS,
@@ -68,6 +69,8 @@ export default function Fleet({ go }) {
   const [fleetDisplay, setFleetDisplay] = useState('map') // 'map' | 'list'
   const [selectedBoatId, setSelectedBoatId] = useState(s?.activeBoatId || boats[0]?.id || '')
   const [profileTab, setProfileTab] = useState('overview')
+  const [fleetSearch, setFleetSearch] = useState('')
+  const [fleetFilter, setFleetFilter] = useState('all') // 'all' | 'alerts' | 'sea' | 'docked'
 
   // Shared modal states
   const [fuelModal, setFuelModal] = useState(false)
@@ -258,6 +261,178 @@ export default function Fleet({ go }) {
       return fr.state === 'stale' || fr.state === 'unavailable'
     }).length
 
+    const filteredFleetBoats = boats.filter(b => {
+      const incs = getOpenBoatIncidents(s, b.id)
+      const hasAlert = incs.length > 0 || b.status === 'Assistance Needed'
+      if (fleetFilter === 'alerts' && !hasAlert) return false
+      if (fleetFilter === 'sea' && b.status !== 'At Sea' && b.status !== 'Assistance Needed') return false
+      if (fleetFilter === 'docked' && b.status !== 'Operational' && b.status !== 'Maintenance') return false
+      const q = fleetSearch.trim().toLowerCase()
+      if (!q) return true
+      return (
+        (b.code || '').toLowerCase().includes(q) ||
+        (b.name || '').toLowerCase().includes(q) ||
+        (b.regNo || '').toLowerCase().includes(q) ||
+        (b.captain || '').toLowerCase().includes(q) ||
+        (b.landingSite || '').toLowerCase().includes(q)
+      )
+    })
+
+    const renderBoatCard = (b, { mapMode = false } = {}) => {
+      const loc = getLatestBoatLocation(s, b.id)
+      const fr = getLocationFreshness(loc?.capturedAt, loc?.signalQuality)
+      const tr = getActiveBoatTrip(s, b.id)
+      const incs = getOpenBoatIncidents(s, b.id)
+      const cCount = (s?.boatCrewAssignments || []).filter(c => c.boatId === b.id && c.status === 'Active').length
+      const fuelPct = Math.min(100, Math.round(((b.estimatedFuelL ?? 0) / (b.fuelTankCapacityL || 120)) * 100))
+      const isSelectedOnMap = mapMode && selectedBoatId === b.id
+
+      return (
+        <div
+          key={b.id}
+          onClick={() => {
+            if (mapMode) {
+              setSelectedBoatId(b.id)
+            } else {
+              openBoat(b.id, incs.length > 0 ? 'location' : 'overview')
+            }
+          }}
+          className={`bg-white border rounded-2xl p-3.5 cursor-pointer transition hover:shadow-md flex flex-col justify-between gap-2.5 ${
+            isSelectedOnMap
+              ? 'border-[#052d56] ring-2 ring-[#052d56]/20 shadow-sm'
+              : incs.length > 0
+                ? 'border-rose-300 bg-rose-50/20'
+                : 'border-slate-200 hover:border-slate-300'
+          }`}
+        >
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded-md bg-[#052d56] text-white">
+                    {b.code || b.regNo}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-500 truncate">{b.regNo}</span>
+                  {isSelectedOnMap && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-[#052d56]">
+                      {t('Kwenye Ramani', 'On Map')}
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-[15px] font-extrabold text-slate-900 mt-1 mb-0 truncate">{b.name}</h3>
+                <p className="text-xs text-slate-500 m-0 truncate">
+                  {b.captain} · {b.landingSite}
+                </p>
+              </div>
+              {statusBadge(b.status)}
+            </div>
+
+            {incs.length > 0 && (
+              <div className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-2">
+                <span className="font-bold truncate">
+                  {incs[0].ref} · {incs[0].type.replace('_', ' ')}
+                </span>
+                <span className="text-[11px] font-semibold shrink-0">{incs[0].status}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 text-xs pt-0.5">
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[10px] text-slate-500 block">{t('Wahudumu', 'Crew')}</span>
+                <b className="font-mono text-slate-900 tabular-nums">{cCount || 1}</b>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[10px] text-slate-500 block">{t('Mafuta', 'Fuel')}</span>
+                <b className={`font-mono tabular-nums ${fuelPct < 25 ? 'text-rose-600' : 'text-slate-900'}`}>
+                  {b.estimatedFuelL ?? 0}L
+                </b>
+                <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden mt-1">
+                  <div className={`h-full rounded-full ${fuelPct < 25 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${fuelPct}%` }} />
+                </div>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[10px] text-slate-500 block">{t('GPS', 'Position')}</span>
+                <b className={`text-[11px] block truncate ${
+                  fr.state === 'live' ? 'text-emerald-700' : fr.state === 'stale' ? 'text-amber-700' : 'text-slate-600'
+                }`}>
+                  {t(fr.labelSw, fr.labelEn)}
+                </b>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+            <span className="text-slate-500 truncate">
+              {tr ? `${tr.tripNo} · ${tr.targetArea}` : t('Hakuna safari active', 'No active trip')}
+            </span>
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation()
+                openBoat(b.id, incs.length > 0 ? 'location' : 'overview')
+              }}
+              className="font-bold text-[#0b3a8c] hover:text-[#052d56] hover:underline shrink-0 bg-transparent border-0 p-0 cursor-pointer"
+            >
+              {t('Fungua Wasifu →', 'Open Profile →')}
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    const fleetDirectoryFilterBar = (
+      <div className="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-extrabold text-slate-900 m-0">
+              {t('Orodha ya Boti', 'Fleet Vessels')}
+            </h3>
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px] font-bold">
+              {filteredFleetBoats.length}/{boats.length}
+            </span>
+          </div>
+          {fleetDisplay === 'map' && (
+            <span className="text-[11px] text-slate-500 hidden sm:inline">
+              {t('Gusa boti kuonyesha kwenye ramani', 'Click card to focus map')}
+            </span>
+          )}
+        </div>
+
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={fleetSearch}
+            onChange={e => setFleetSearch(e.target.value)}
+            placeholder={t('Tafuta boti, nahodha au mwalo...', 'Search vessel, captain or landing site...')}
+            className="input-field !pl-9 py-1.5 text-xs bg-slate-50/70"
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'all', label: t('Zote', 'All') },
+            { id: 'alerts', label: `${t('Tahadhari', 'Alerts')} (${alertCount})` },
+            { id: 'sea', label: `${t('Ziwani', 'At Sea')} (${atSeaCount})` },
+            { id: 'docked', label: t('Gati / Matengenezo', 'Docked / Maint.') },
+          ].map(pill => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setFleetFilter(pill.id)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${
+                fleetFilter === pill.id
+                  ? 'bg-[#052d56] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+
     return (
       <div className="page-body animate-fade-slide">
         {/* Header */}
@@ -329,95 +504,48 @@ export default function Fleet({ go }) {
           </div>
         </div>
 
-        {/* Live Fleet Map */}
-        {fleetDisplay === 'map' && (
-          <FleetMap
-            selectedBoatId={selectedBoatId}
-            onSelectBoat={setSelectedBoatId}
-            onOpenBoatProfile={id => openBoat(id, 'overview')}
-            onDispatchAssistance={inc => setDispatchIncident(inc)}
-            onReportIncident={id => { setSelectedBoatId(id); setIncidentModal(true) }}
-          />
-        )}
+        {fleetDisplay === 'map' ? (
+          /* Pinned Control Room Split: Sticky Map Area (Left / Top) + Scrollable Vessel Directory (Right / Below) */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-7 xl:col-span-8 sticky top-[58px] md:top-[66px] lg:top-[74px] z-20 rounded-2xl shadow-md lg:shadow-none">
+              <FleetMap
+                layout="stacked"
+                stickyCompactMobile
+                selectedBoatId={selectedBoatId}
+                onSelectBoat={setSelectedBoatId}
+                onOpenBoatProfile={id => openBoat(id, 'overview')}
+                onDispatchAssistance={inc => setDispatchIncident(inc)}
+                onReportIncident={id => { setSelectedBoatId(id); setIncidentModal(true) }}
+              />
+            </div>
 
-        {/* Fleet Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {boats.map(b => {
-            const loc = getLatestBoatLocation(s, b.id)
-            const fr = getLocationFreshness(loc?.capturedAt, loc?.signalQuality)
-            const tr = getActiveBoatTrip(s, b.id)
-            const incs = getOpenBoatIncidents(s, b.id)
-            const cCount = (s?.boatCrewAssignments || []).filter(c => c.boatId === b.id && c.status === 'Active').length
-            const fuelPct = Math.min(100, Math.round(((b.estimatedFuelL ?? 0) / (b.fuelTankCapacityL || 120)) * 100))
+            <div className="lg:col-span-5 xl:col-span-4 space-y-3">
+              {fleetDirectoryFilterBar}
 
-            return (
-              <div
-                key={b.id}
-                onClick={() => openBoat(b.id, incs.length > 0 ? 'location' : 'overview')}
-                className={`bg-white border rounded-2xl p-4 cursor-pointer transition hover:shadow-md flex flex-col justify-between gap-3 ${
-                  incs.length > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'
-                }`}
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded-md bg-[#052d56] text-white">
-                          {b.code || b.regNo}
-                        </span>
-                        <span className="text-[11px] font-medium text-slate-500 truncate">{b.regNo}</span>
-                      </div>
-                      <h3 className="text-base font-extrabold text-slate-900 mt-1.5 mb-0 truncate">{b.name}</h3>
-                      <p className="text-xs text-slate-500 m-0 truncate">
-                        {b.captain} · {b.landingSite}
-                      </p>
-                    </div>
-                    {statusBadge(b.status)}
+              <div className="space-y-2.5">
+                {filteredFleetBoats.map(b => renderBoatCard(b, { mapMode: true }))}
+                {filteredFleetBoats.length === 0 && (
+                  <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">
+                    {t('Hakuna boti zinazolingana na utafutaji huu.', 'No vessels match your current filter.')}
                   </div>
-
-                  {incs.length > 0 && (
-                    <div className="px-2.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-2">
-                      <span className="font-bold truncate">
-                        {incs[0].ref} · {incs[0].type.replace('_', ' ')}
-                      </span>
-                      <span className="text-[11px] font-semibold shrink-0">{incs[0].status}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-3 gap-2 text-xs pt-1">
-                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] text-slate-500 block">{t('Wahudumu', 'Crew')}</span>
-                      <b className="font-mono text-slate-900 tabular-nums">{cCount || 1}</b>
-                    </div>
-                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] text-slate-500 block">{t('Mafuta', 'Fuel')}</span>
-                      <b className={`font-mono tabular-nums ${fuelPct < 25 ? 'text-rose-600' : 'text-slate-900'}`}>
-                        {b.estimatedFuelL ?? 0}L
-                      </b>
-                    </div>
-                    <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] text-slate-500 block">{t('GPS', 'Position')}</span>
-                      <b className={`text-[11px] block truncate ${
-                        fr.state === 'live' ? 'text-emerald-700' : fr.state === 'stale' ? 'text-amber-700' : 'text-slate-600'
-                      }`}>
-                        {t(fr.labelSw, fr.labelEn)}
-                      </b>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                  <span className="text-slate-500 truncate">
-                    {tr ? `${tr.tripNo} · ${tr.targetArea}` : t('Hakuna safari active', 'No active trip')}
-                  </span>
-                  <span className="font-bold text-[#0b3a8c] shrink-0">
-                    {t('Fungua Wasifu →', 'Open Profile →')}
-                  </span>
-                </div>
+                )}
               </div>
-            )
-          })}
-        </div>
+            </div>
+          </div>
+        ) : (
+          /* Full-Width List View */
+          <div className="space-y-3">
+            {fleetDirectoryFilterBar}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filteredFleetBoats.map(b => renderBoatCard(b, { mapMode: false }))}
+              {filteredFleetBoats.length === 0 && (
+                <div className="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">
+                  {t('Hakuna boti zinazolingana na utafutaji huu.', 'No vessels match your current filter.')}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Shared Modals */}
         <SafetyIncidentModal open={incidentModal} onClose={() => setIncidentModal(false)} defaultBoatId={selectedBoatId} />
