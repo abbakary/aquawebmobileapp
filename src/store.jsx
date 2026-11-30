@@ -4,7 +4,7 @@
 // work against cached branch state, and queue mutations for automatic replay.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getInitialLang, saveLang, spName, catName } from './i18n'
+import { getInitialLang, saveLang, spName, catName, GRADES, gradeName, normalizeGrade } from './i18n'
 import { useDevice } from './device'
 import {
   loadCachedSession,
@@ -24,6 +24,7 @@ const DEMO_FLAG_KEY = 'fishtrade.demo.active.v1'
 const DEMO_SYNC_CHANNEL = 'fishtrade.demo.sync.v1'
 
 // ── Re-export pure helpers (no side-effects) ──────────────────────────────────
+export { GRADES, normalizeGrade }
 export const SPECIES    = ['Nile Perch', 'Tilapia', 'Dagaa (Sardines)', 'Catfish']
 export const SITES      = ['Mwanza (Kirumba Mwaloni)', 'Kigoma (Katonga BMU)', 'Musoma (Mwigobero)', 'Ukerewe (Nansio)', 'Bukoba (Kemondo)']
 export function getAllLandingSites(s, tenant) {
@@ -176,7 +177,7 @@ export const cusBal = (s, id) =>
 export const stock = s => {
   const m = {}
   ;(s.batches || []).filter(b => b.st === 'accepted' && b.rem > 0).forEach(b => {
-    const k = b.sp + '|' + (b.grade || 'A'); m[k] = (m[k] || 0) + b.rem
+    const k = b.sp + '|' + normalizeGrade(b.grade || 'Large'); m[k] = (m[k] || 0) + b.rem
   })
   return m
 }
@@ -337,6 +338,7 @@ export function Store({ children }) {
   const t = (sw, en) => (lang === 'sw' ? sw : en)
   const spLabel = sp => spName(sp, lang)
   const catLabel = cat => catName(cat, lang)
+  const gradeLabel = g => gradeName(g, lang)
 
   const [isDemo, setIsDemo] = useState(() => {
     try {
@@ -1248,7 +1250,7 @@ export function Store({ children }) {
         fisherman_id: d.fishermanId || '',
         fisherman_name: d.fishermanName || '',
         species: d.sp,
-        grade: d.grade,
+        grade: normalizeGrade(d.grade || 'Large'),
         kg: +d.kg || 0,
         price_per_kg: +d.price || 0,
         site: d.site,
@@ -1268,7 +1270,7 @@ export function Store({ children }) {
         pur: purNo,
         sup: d.sup,
         sp: d.sp,
-        grade: d.grade || 'A',
+        grade: normalizeGrade(d.grade || 'Large'),
         kg: +d.kg || 0,
         rem: +d.kg || 0,
         rej: 0,
@@ -1403,7 +1405,7 @@ export function Store({ children }) {
     sell: async d => {
       const tempId = uid('sale_')
       const payload = {
-        customer_id: d.cus, species: d.sp, grade: d.grade,
+        customer_id: d.cus, species: d.sp, grade: normalizeGrade(d.grade || 'Large'),
         kg: +d.kg || 0, price_per_kg: +d.price || 0, paid_now: +d.paid || 0,
       }
       const syntheticSale = {
@@ -1411,7 +1413,7 @@ export function Store({ children }) {
         no: 'INV-OFF-' + String(Date.now()).slice(-4),
         cus: d.cus,
         sp: d.sp,
-        grade: d.grade || 'A',
+        grade: normalizeGrade(d.grade || 'Large'),
         kg: +d.kg || 0,
         price: +d.price || 0,
         paid: +d.paid || 0,
@@ -3301,6 +3303,7 @@ export function Store({ children }) {
       t,
       spLabel,
       catLabel,
+      gradeLabel,
       authState,
       isOnline: device.isOnline,
       isSlowNetwork: device.isSlowNetwork,

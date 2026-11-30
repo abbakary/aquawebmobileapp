@@ -14,9 +14,10 @@ import {
 } from 'lucide-react'
 import { useS, stock, cusBal } from '../store'
 import { Modal, Field, Badge, FishPhoto, ReceiptModal, DetailModal, ViewBtn, f, tzs, fmtT } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Sales() {
-  const { s, a, t, spLabel } = useS()
+  const { s, a, t, spLabel, gradeLabel } = useS()
   const [tab, setTab] = useState('orders') // 'orders' or 'customers'
   const [modalMode, setModalMode] = useState(null)
   const [rc, setRc] = useState(null) // receive payment modal
@@ -225,7 +226,7 @@ export default function Sales() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <FishPhoto sp={x.sp} size={38} />
                         <div className="min-w-0">
-                          <b className="text-sm text-slate-900 block truncate">{cusObj?.name || x.cus}</b>
+                          <b className="text-sm text-slate-900 block leading-snug break-words">{cusObj?.name || x.cus}</b>
                           <span className="text-[11px] font-mono text-blue-700">{x.no} · {x.date}</span>
                         </div>
                       </div>
@@ -235,16 +236,16 @@ export default function Sales() {
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2 border border-slate-100">
                       <div className="min-w-0">
-                        <span className="text-[10px] text-slate-400 block truncate">{t('Samaki', 'Qty')}</span>
-                        <b className="font-mono text-slate-900 block truncate tabular-nums">{f(x.kg)} kg</b>
+                        <span className="text-[10px] text-slate-400 block leading-tight">{t('Samaki', 'Qty')}</span>
+                        <b className="font-mono text-slate-900 block tabular-nums">{f(x.kg)} kg</b>
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] text-slate-400 block truncate">{t('Jumla', 'Total')}</span>
-                        <b className="font-mono text-slate-900 block truncate tabular-nums">{tzs(saleTotal)}</b>
+                        <span className="text-[10px] text-slate-400 block leading-tight">{t('Jumla', 'Total')}</span>
+                        <b className="font-mono text-slate-900 block tabular-nums">{tzs(saleTotal)}</b>
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] text-slate-400 block truncate">{t('Salio', 'Due')}</span>
-                        <b className={`font-mono block truncate tabular-nums ${balDue > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(balDue)}</b>
+                        <span className="text-[10px] text-slate-400 block leading-tight">{t('Salio', 'Due')}</span>
+                        <b className={`font-mono block tabular-nums ${balDue > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tzs(balDue)}</b>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -272,94 +273,146 @@ export default function Sales() {
           </div>
 
           {/* Desktop Sales Orders Table */}
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Ankara / Oda', 'Invoice / Order')}</th>
-                  <th>{t('Kiwanda', 'Processing Factory')}</th>
-                  <th>{t('Samaki & Daraja', 'Fish & Grade')}</th>
-                  <th>{t('Uzito Uliosafirishwa', 'Dispatched Quantity')}</th>
-                  <th>{t('Jumla ya Ankara', 'Total Invoiced')}</th>
-                  <th>{t('Kiasi Kilicholipwa', 'Paid Amount')}</th>
-                  <th>{t('Salio la Deni', 'Balance Due')}</th>
-                  <th>{t('Usafirishaji', 'Dispatch Logistics')}</th>
-                  <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...s.sales].reverse().map(x => {
-                  const cusObj = s.customers.find(c => c.id === x.cus)
-                  const saleTotal = x.kg * x.price
-                  const balDue = saleTotal - x.paid
-                  return (
-                    <tr key={x.id}>
-                      <td>
-                        <b className="font-mono text-blue-700">{x.no}</b>
-                        <small className="block font-mono text-slate-400">{x.date}</small>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{cusObj?.name || x.cus}</b>
-                        <small className="text-slate-400">{cusObj?.location || 'Mwanza'}</small>
-                      </td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                          <FishPhoto sp={x.sp} size={30} />
-                          <div>
-                            <span className="font-medium text-slate-900 block">{spLabel(x.sp)}</span>
-                            <small className="text-slate-500">{t('Daraja', 'Grade')} {x.grade}</small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{f(x.kg)} kg</b>
-                        <small className="block text-slate-400 font-mono">@ {tzs(x.price)}/kg</small>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{tzs(saleTotal)}</b>
-                      </td>
-                      <td>
-                        <span className="font-mono text-emerald-700 font-semibold">{tzs(x.paid)}</span>
-                      </td>
-                      <td>
-                        <b className={`font-mono ${balDue > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
-                          {tzs(balDue)}
-                        </b>
-                      </td>
-                      <td>
+          <div className="hidden md:block">
+            <DataTable
+              data={[...s.sales].reverse()}
+              filterTitle={t('Vichujio vya Mauzo', 'Filters')}
+              filterSubtitle={t('Tafuta na uchuje ankara za viwanda', 'Search and filter processing factory invoices')}
+              searchPlaceholder={t('Tafuta ankara, kiwanda au samaki...', 'Search invoice #, factory, species...')}
+              searchAccessor={x => `${x.no} ${s.customers.find(c => c.id === x.cus)?.name || x.cus} ${spLabel(x.sp)} ${x.dis?.veh || ''}`}
+              filters={[
+                {
+                  key: 'dispatchStatus',
+                  label: t('Usafirishaji Wote', 'All Dispatch'),
+                  accessor: x => x.dis?.st || 'Transit',
+                  options: [
+                    { value: 'Delivered', label: t('Imefika', 'Delivered') },
+                    { value: 'Transit', label: t('Iko Njiani', 'In transit') },
+                  ],
+                },
+              ]}
+              dateAccessor={x => x.date}
+              dateLabel={t('Tarehe ya ankara', 'Invoice date')}
+              toggle={{
+                label: t('Zenye deni pekee', 'Balance due only'),
+                predicate: x => x.kg * x.price - x.paid > 0,
+              }}
+              onRowClick={x => setViewSale(x)}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Ankara / Oda', 'Invoice / Order'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => (
+                    <div className="flex flex-col">
+                      <TableCode onClick={() => setViewSale(row.original)}>{row.original.no}</TableCode>
+                      <small className="font-mono text-slate-400 text-[11px]">{row.original.date}</small>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'customer',
+                  header: t('Kiwanda', 'Processing Factory'),
+                  accessorFn: x => s.customers.find(c => c.id === x.cus)?.name || x.cus,
+                  cell: ({ row }) => {
+                    const cusObj = s.customers.find(c => c.id === row.original.cus)
+                    return <TableStack title={cusObj?.name || row.original.cus} sub={cusObj?.location || 'Mwanza'} />
+                  },
+                },
+                {
+                  id: 'species',
+                  header: t('Samaki & Daraja', 'Fish & Grade'),
+                  accessorFn: x => spLabel(x.sp),
+                  cell: ({ row }) => (
+                    <div className="flex items-center gap-2">
+                      <FishPhoto sp={row.original.sp} size={30} />
+                      <TableStack title={spLabel(row.original.sp)} sub={`${t('Daraja', 'Grade')}: ${gradeLabel(row.original.grade)}`} />
+                    </div>
+                  ),
+                },
+                {
+                  id: 'kg',
+                  header: t('Uzito Uliosafirishwa', 'Dispatched Qty'),
+                  accessorKey: 'kg',
+                  cell: ({ row }) => <TableStack mono title={`${f(row.original.kg)} kg`} sub={`@ ${tzs(row.original.price)}/kg`} />,
+                },
+                {
+                  id: 'total',
+                  header: t('Jumla ya Ankara', 'Total Invoiced'),
+                  accessorFn: x => x.kg * x.price,
+                  cell: ({ row }) => <b className="font-mono text-slate-900">{tzs(row.original.kg * row.original.price)}</b>,
+                },
+                {
+                  id: 'paid',
+                  header: t('Kilicholipwa', 'Paid Amount'),
+                  accessorKey: 'paid',
+                  cell: ({ row }) => <span className="font-mono text-emerald-700 font-semibold">{tzs(row.original.paid)}</span>,
+                },
+                {
+                  id: 'due',
+                  header: t('Salio la Deni', 'Balance Due'),
+                  accessorFn: x => x.kg * x.price - x.paid,
+                  cell: ({ row }) => {
+                    const balDue = row.original.kg * row.original.price - row.original.paid
+                    return (
+                      <b className={`font-mono ${balDue > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                        {tzs(balDue)}
+                      </b>
+                    )
+                  },
+                },
+                {
+                  id: 'dispatch',
+                  header: t('Usafirishaji', 'Dispatch'),
+                  accessorFn: x => x.dis?.st || 'Transit',
+                  cell: ({ row }) => {
+                    const x = row.original
+                    return (
+                      <div className="flex flex-col items-start gap-0.5">
                         <Badge variant={x.dis?.st === 'Delivered' ? 'green' : 'amber'}>
                           {x.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
                         </Badge>
-                        <small className="block text-slate-400">{x.dis?.veh || 'KYC Truck'}</small>
-                      </td>
-                      <td className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <ViewBtn onClick={() => setViewSale(x)} />
+                        <small className="text-slate-400 text-[11px]">{x.dis?.veh || 'KYC Truck'}</small>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  meta: { align: 'right' },
+                  cell: ({ row }) => {
+                    const x = row.original
+                    const balDue = x.kg * x.price - x.paid
+                    return (
+                      <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                        <TableViewBtn onClick={() => setViewSale(x)} />
+                        <button
+                          type="button"
+                          onClick={() => setInv(x)}
+                          title={t('Chapa Ankara', 'Print Sales Invoice')}
+                          className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg bg-transparent border-0 cursor-pointer"
+                        >
+                          <Printer size={15} />
+                        </button>
+                        {balDue > 0 && (
                           <button
-                            onClick={() => setInv(x)}
-                            title={t('Chapa Ankara', 'Print Sales Invoice')}
-                            className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded"
+                            type="button"
+                            onClick={() => {
+                              setRc(x)
+                              setAmt(String(balDue))
+                            }}
+                            className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
                           >
-                            <Printer size={15} />
+                            {t('Pokea Malipo', 'Receive')}
                           </button>
-                          {balDue > 0 && (
-                            <button
-                              onClick={() => {
-                                setRc(x)
-                                setAmt(String(balDue))
-                              }}
-                              className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
-                            >
-                              {t('Pokea Malipo', 'Receive')}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                        )}
+                      </div>
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
         </>
       ) : (
@@ -376,8 +429,8 @@ export default function Sales() {
                   <div key={c.id} className="mobile-card flex flex-col gap-2.5" onClick={() => setViewCus(c)}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <b className="text-sm text-slate-900 block truncate">{c.name}</b>
-                        <span className="text-[11px] text-slate-500 block truncate">{c.contact || 'Commercial Dept'} · {c.phone}</span>
+                        <b className="text-sm text-slate-900 block leading-snug break-words">{c.name}</b>
+                        <span className="text-[11px] text-slate-500 block break-words">{c.contact || 'Commercial Dept'} · {c.phone}</span>
                       </div>
                       <Badge variant={owed > 0 ? 'blue' : 'green'}>
                         {owed > 0 ? t('Deni', 'Active') : t('Safi', 'Settled')}
@@ -396,64 +449,89 @@ export default function Sales() {
           </div>
 
           {/* Desktop Customers Table */}
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Namba & Kiwanda', 'Customer Code & Factory')}</th>
-                  <th>{t('Mtu wa Mawasiliano', 'Primary Contact')}</th>
-                  <th>{t('Mahali Kiwanda Kilipo', 'Physical Plant Location')}</th>
-                  <th>{t('Ukomo wa Mkopo', 'Credit Limit')}</th>
-                  <th>{t('Deni la Sasa', 'Current Balance Owed')}</th>
-                  <th>{t('Matumizi ya Mkopo', 'Credit Utilization')}</th>
-                  <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.customers.map(c => {
-                  const owed = cusBal(s, c.id)
-                  const limit = c.limit || 30000000
-                  const util = Math.min(100, Math.round((owed / limit) * 100))
-                  return (
-                    <tr key={c.id}>
-                      <td>
-                        <b className="text-slate-900 block">{c.name}</b>
-                        <small className="font-mono text-slate-400">{c.code || 'IND-0' + c.id.slice(1)}</small>
-                      </td>
-                      <td>
-                        <span className="text-slate-800 block">{c.contact || 'Commercial Purchasing Dept'}</span>
-                        <small className="text-slate-500 font-mono">{c.phone}</small>
-                      </td>
-                      <td>
-                        <span className="text-slate-700 text-xs">{c.location || 'Lake Victoria Industrial Area'}</span>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{tzs(limit)}</b>
-                      </td>
-                      <td>
-                        <b className={`font-mono text-sm ${owed > 0 ? 'text-blue-800' : 'text-slate-400'}`}>
-                          {tzs(owed)}
-                        </b>
-                      </td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                          <div className="w-24 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${util > 80 ? 'bg-rose-500' : 'bg-blue-600'}`}
-                              style={{ width: `${util}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-mono text-slate-500">{util}%</span>
+          <div className="hidden md:block">
+            <DataTable
+              data={s.customers}
+              filterTitle={t('Vichujio vya Viwanda', 'Filters')}
+              filterSubtitle={t('Tafuta akaunti za wateja na mikopo yao', 'Search processing factory accounts and credit limits')}
+              searchPlaceholder={t('Tafuta kiwanda, namba au mahali...', 'Search factory name, code or location...')}
+              toggle={{
+                label: t('Wenye salio la deni pekee', 'With open balance only'),
+                predicate: c => cusBal(s, c.id) > 0,
+              }}
+              onRowClick={c => setViewCus(c)}
+              columns={[
+                {
+                  id: 'name',
+                  header: t('Namba & Kiwanda', 'Customer Code & Factory'),
+                  accessorKey: 'name',
+                  cell: ({ row }) => {
+                    const c = row.original
+                    return (
+                      <TableStack
+                        title={c.name}
+                        sub={<TableCode onClick={() => setViewCus(c)}>{c.code || 'IND-0' + c.id.slice(1)}</TableCode>}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'contact',
+                  header: t('Mtu wa Mawasiliano', 'Primary Contact'),
+                  accessorFn: c => c.contact || 'Commercial Purchasing Dept',
+                  cell: ({ row }) => <TableStack title={row.original.contact || 'Commercial Purchasing Dept'} sub={row.original.phone} />,
+                },
+                {
+                  id: 'location',
+                  header: t('Mahali Kiwanda Kilipo', 'Plant Location'),
+                  accessorFn: c => c.location || 'Lake Victoria Industrial Area',
+                  cell: ({ row }) => <span className="text-slate-700 text-xs">{row.original.location || 'Lake Victoria Industrial Area'}</span>,
+                },
+                {
+                  id: 'limit',
+                  header: t('Ukomo wa Mkopo', 'Credit Limit'),
+                  accessorFn: c => c.limit || 30000000,
+                  cell: ({ row }) => <b className="font-mono text-slate-900">{tzs(row.original.limit || 30000000)}</b>,
+                },
+                {
+                  id: 'owed',
+                  header: t('Deni la Sasa', 'Balance Owed'),
+                  accessorFn: c => cusBal(s, c.id),
+                  cell: ({ row }) => {
+                    const owed = cusBal(s, row.original.id)
+                    return <b className={`font-mono text-sm ${owed > 0 ? 'text-blue-800' : 'text-slate-400'}`}>{tzs(owed)}</b>
+                  },
+                },
+                {
+                  id: 'util',
+                  header: t('Matumizi ya Mkopo', 'Utilization'),
+                  accessorFn: c => Math.min(100, Math.round((cusBal(s, c.id) / (c.limit || 30000000)) * 100)),
+                  cell: ({ row }) => {
+                    const owed = cusBal(s, row.original.id)
+                    const limit = row.original.limit || 30000000
+                    const util = Math.min(100, Math.round((owed / limit) * 100))
+                    return (
+                      <div className="flex items-center gap-2">
+                        <div className="w-24 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                          <div className={`h-full rounded-full ${util > 80 ? 'bg-rose-500' : 'bg-blue-600'}`} style={{ width: `${util}%` }} />
                         </div>
-                      </td>
-                      <td className="text-right">
-                        <ViewBtn onClick={() => setViewCus(c)} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                        <span className="text-xs font-mono text-slate-500">{util}%</span>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  meta: { align: 'right' },
+                  cell: ({ row }) => (
+                    <div className="flex justify-end">
+                      <TableViewBtn onClick={() => setViewCus(row.original)} />
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </div>
         </>
       )}
@@ -477,7 +555,7 @@ export default function Sales() {
               { label: t('Tarehe', 'Date'), value: viewSale.date, mono: true },
               { label: t('Kiwanda / Mteja', 'Processing Factory'), value: cusObj?.name || viewSale.cus },
               { label: t('Mahali', 'Location'), value: cusObj?.location || 'Mwanza' },
-              { label: t('Aina & Daraja la Samaki', 'Species & Grade'), value: `${spLabel(viewSale.sp)} (${t('Daraja', 'Grade')} ${viewSale.grade})` },
+              { label: t('Aina & Daraja la Samaki', 'Species & Grade'), value: `${spLabel(viewSale.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewSale.grade)})` },
               { label: t('Uzito Uliosafirishwa', 'Dispatched Weight'), value: `${f(viewSale.kg)} kg`, mono: true },
               { label: t('Bei kwa Kilo', 'Unit Price'), value: tzs(viewSale.price), mono: true },
               { label: t('Jumla ya Ankara', 'Total Invoiced'), value: tzs(saleTotal), mono: true, highlight: true },
@@ -583,7 +661,7 @@ export default function Sales() {
                   const [kSp, kGr] = k.split('|')
                   return (
                     <option key={k} value={k}>
-                      {spLabel(kSp)} · {t('Daraja', 'Grade')} {kGr} — {f(st[k])} kg {t('stoo', 'available in cold storage')}
+                      {spLabel(kSp)} · {t('Daraja', 'Grade')}: {gradeLabel(kGr)} — {f(st[k])} kg {t('stoo', 'available in cold storage')}
                     </option>
                   )
                 })}
@@ -764,7 +842,7 @@ export default function Sales() {
           lines={[
             [t('Mteja', 'Customer'), s.customers.find(c => c.id === inv.cus)?.name || inv.cus],
             [t('Mahali pa Kufikisha', 'Delivery Destination'), s.customers.find(c => c.id === inv.cus)?.location || t('Lango la Kiwanda', 'Factory Gate')],
-            [t('Samaki & Daraja', 'Fish Species & Grade'), `${spLabel(inv.sp)} (${t('Daraja', 'Grade')} ${inv.grade})`],
+            [t('Samaki & Daraja', 'Fish Species & Grade'), `${spLabel(inv.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(inv.grade)})`],
             [t('Uzito Halisi', 'Net Weight Delivered'), `${f(inv.kg)} kg`],
             [t('Bei ya Mkataba', 'Contract Price'), `@ ${tzs(inv.price)}/kg`],
             [t('Jumla ya Ankara', 'Gross Total Invoiced'), tzs(inv.kg * inv.price)],

@@ -309,7 +309,6 @@ export default function App() {
   const defaultTab = getDefaultHomeTab(me)
 
   const currentTab = isAllowed(tab) ? tab : defaultTab
-  const activeGroup = MODULE_GROUPS.find(g => g.items.includes(currentTab))?.id || 'analytics'
   const ActiveComponent = MODULE_DEFS[currentTab]?.component || (defaultTab === 'captain' ? CaptainScreen : Home)
   const currentModule = MODULE_DEFS[currentTab]
 
@@ -442,10 +441,10 @@ export default function App() {
                   />
                 </div>
                 <div className="flex flex-col leading-tight min-w-0">
-                  <span className="text-[15px] font-extrabold text-white tracking-tight truncate">
+                  <span className="text-[15px] font-extrabold text-white tracking-tight break-words">
                     {me?.assignedBoatCode ? `${me.assignedBoatCode} · ${me.name.split(' ')[0]}` : 'AquaCatch'}
                   </span>
-                  <span className="text-[10px] font-semibold text-sky-200 tracking-wide truncate">
+                  <span className="text-[10px] font-semibold text-sky-200 tracking-wide break-words">
                     {me?.assignedBoatName ? `${me.assignedBoatName} · ${B?.name}` : `FishTrade ERP · ${B?.name}`}
                   </span>
                 </div>
@@ -514,7 +513,7 @@ export default function App() {
               </button>
 
               <div className="flex-1 text-center min-w-0 px-2">
-                <h1 className="text-[15.5px] font-bold text-white m-0 truncate">
+                <h1 className="text-[14.5px] leading-tight font-bold text-white m-0 break-words">
                   {t(currentModule?.label[0], currentModule?.label[1])}
                 </h1>
               </div>
@@ -609,38 +608,9 @@ export default function App() {
             )}
           </div>
 
-          <div className="hidden xl:flex top-module-tabs">
-            {MODULE_GROUPS.slice(0, 7).filter(g => g.items.some(isAllowed)).map(g => {
-              const isActive = activeGroup === g.id
-              const targetTab = g.items.find(isAllowed) || g.defaultTab
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => changeTab(targetTab)}
-                  className={`top-module-tab ${isActive ? 'active' : ''}`}
-                >
-                  <span>{t(g.shortGroup[0], g.shortGroup[1])}</span>
-                </button>
-              )
-            })}
-          </div>
-
           <div className="header-right">
             {isDemo && (
               <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-blue-50 border border-blue-200 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextUser = vesselAccount ? 'manager' : 'captain'
-                    x.switchDemoRole(nextUser)
-                    changeTab(nextUser === 'captain' ? 'captain' : 'home')
-                  }}
-                  className="font-bold text-blue-900 hover:underline px-1"
-                  title={t('Badilisha kati ya Meneja na Nahodha', 'Switch between Manager Control Room & Captain Mobile')}
-                >
-                  {vesselAccount ? t('Meneja?', 'Manager View?') : t('Simu ya Nahodha', 'Captain View')}
-                </button>
-                <span className="text-blue-300">|</span>
                 <button
                   type="button"
                   onClick={() => setDemoOffline(v => !v)}
@@ -813,10 +783,10 @@ export default function App() {
                     />
                   </div>
                   <div className="min-w-0 leading-tight">
-                    <b className="text-[14.5px] font-extrabold text-white block truncate">
+                    <b className="text-[14.5px] font-extrabold text-white block break-words">
                       {T?.name || 'FishTrade ERP'}
                     </b>
-                    <span className="text-xs text-sky-100/90 block truncate mt-0.5">
+                    <span className="text-xs text-sky-100/90 block break-words mt-0.5">
                       {me.name}{me?.assignedBoatCode ? ` · ${me.assignedBoatCode}` : ''}
                     </span>
                   </div>
@@ -850,7 +820,7 @@ export default function App() {
                       <b className="text-sm text-slate-900 block leading-tight">
                         {hq && T.branches.length > 1 ? t('Chagua Tawi', 'Select Branch') : t('Kituo Cha Sasa', 'Active Branch')}
                       </b>
-                      <span className="text-xs text-slate-500 block truncate mt-0.5">{B?.name}</span>
+                      <span className="text-xs text-slate-500 block break-words mt-0.5">{B?.name}</span>
                     </div>
                   </div>
                   {hq && T.branches.length > 1 && (
@@ -903,7 +873,7 @@ export default function App() {
                               }`}
                             >
                               <Icon size={22} className={`${item.color} shrink-0`} strokeWidth={2.1} />
-                              <span className={`text-[11px] font-semibold leading-tight text-center truncate w-full px-0.5 ${item.color}`}>
+                              <span className={`text-[10.5px] font-semibold leading-tight text-center break-words w-full px-0.5 ${item.color}`}>
                                 {t(item.label[0], item.label[1])}
                               </span>
                               {badgeCount > 0 && (
@@ -936,8 +906,8 @@ export default function App() {
                         {isOnline ? <Smartphone size={16} /> : <WifiOff size={16} />}
                       </div>
                       <div className="min-w-0">
-                        <b className="text-[11px] text-slate-900 block truncate">{device.platformLabel}</b>
-                        <span className="text-[10px] text-slate-500 block truncate">
+                        <b className="text-[11px] text-slate-900 block break-words leading-tight">{device.platformLabel}</b>
+                        <span className="text-[10px] text-slate-500 block break-words leading-tight mt-0.5">
                           {pendingSyncCount > 0
                             ? `${pendingSyncCount} ${t('foleni', 'queued')}`
                             : device.networkLabel}
@@ -958,7 +928,7 @@ export default function App() {
                         <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 text-[#0b3a8c] flex items-center justify-center shrink-0">
                           <Gauge size={16} />
                         </div>
-                        <span className="text-[11px] font-bold text-slate-800 truncate">
+                        <span className="text-[11px] font-bold text-slate-800 leading-tight break-words">
                           {t('Data Kidogo', 'Low Data')}
                         </span>
                       </div>

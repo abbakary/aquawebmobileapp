@@ -15,9 +15,10 @@ import {
 import { useS, SITES, trCost, refLabel, nowL } from '../store'
 import { useDevice } from '../device'
 import { Modal, Field, Badge, DetailModal, ViewBtn, f, tzs, fmtT, atOf } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Transport() {
-  const { s, a, t, spLabel } = useS()
+  const { s, a, t, spLabel, gradeLabel } = useS()
   const { lowBandwidthMode } = useDevice()
   const [tab, setTab] = useState('deliveries') // 'deliveries' or 'costs'
   const [dispatchOrder, setDispatchOrder] = useState(null)
@@ -246,7 +247,7 @@ export default function Transport() {
                 <div key={y.id} className="mobile-card flex flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <b className="text-sm text-slate-900 block truncate">{cusName}</b>
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{cusName}</b>
                       <span className="text-[11px] font-mono text-blue-700">{y.no} · {y.date}</span>
                     </div>
                     <Badge variant={y.dis?.st === 'Delivered' ? 'green' : 'amber'}>
@@ -260,7 +261,7 @@ export default function Transport() {
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-400 block">{t('Gari & Dereva', 'Vehicle')}</span>
-                      <b className="text-slate-800 block truncate">{y.dis?.veh || 'T 342 EDK'}</b>
+                      <b className="text-slate-800 block leading-snug break-words">{y.dis?.veh || 'T 342 EDK'}</b>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -286,67 +287,118 @@ export default function Transport() {
             })}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Oda / Mzigo', 'Order / Dispatch')}</th>
-                  <th>{t('Kiwanda', 'Factory Client')}</th>
-                  <th>{t('Uzito', 'Dispatched Weight')}</th>
-                  <th>{t('Gari & Dereva', 'Carrier & Driver')}</th>
-                  <th>{t('Hali', 'Status')}</th>
-                  <th className="text-right">{t('Kitendo', 'Action')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...s.sales].reverse().map(y => {
-                  const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
-                  return (
-                    <tr key={y.id}>
-                      <td>
-                        <b className="font-mono text-blue-700">{y.no}</b>
-                        <small className="block font-mono text-slate-400">{y.date}</small>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{cusName}</b>
-                        <small className="text-slate-500">{spLabel(y.sp)} · {t('Daraja', 'Grade')} {y.grade}</small>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{f(y.kg)} kg</b>
-                      </td>
-                      <td>
-                        <span className="text-slate-800 block text-xs font-semibold">{y.dis?.veh || 'T 342 EDK (KYC Truck)'}</span>
-                        <small className="text-slate-500">{y.dis?.drv || 'Driver Assigned'}</small>
-                      </td>
-                      <td>
-                        <Badge variant={y.dis?.st === 'Delivered' ? 'green' : 'amber'}>
-                          {y.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
-                        </Badge>
-                      </td>
-                      <td className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <ViewBtn onClick={() => setViewDispatch({ ...y, cusName })} />
-                          <button
-                            onClick={() => {
-                              setDispatchOrder(y)
-                              setDispForm({
-                                veh: y.dis?.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
-                                drv: y.dis?.drv || 'Juma Ramadhani',
-                                st: y.dis?.st || 'In transit',
-                                temp: '1.8°C'
-                              })
-                            }}
-                            className="btn-secondary text-xs px-2.5 py-1"
-                          >
-                            {t('Sasisha Hali', 'Update Status')}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div className="hidden md:block">
+            <DataTable
+              data={[...s.sales].reverse()}
+              filterTitle={t('Vichujio vya Usafirishaji', 'Filters')}
+              filterSubtitle={t('Tafuta oda, kiwanda au gari la baridi', 'Search dispatches by order #, client or carrier')}
+              searchPlaceholder={t('Tafuta namba ya oda, kiwanda, dereva...', 'Search order #, factory client, driver...')}
+              searchAccessor={y => {
+                const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
+                return `${y.no} ${cusName} ${spLabel(y.sp)} ${y.dis?.veh || ''} ${y.dis?.drv || ''}`
+              }}
+              filters={[
+                {
+                  key: 'status',
+                  label: t('Hali Zote', 'All Status'),
+                  accessor: y => (y.dis?.st === 'Delivered' ? 'Delivered' : 'In transit'),
+                  options: [
+                    { value: 'In transit', label: t('Iko Njiani', 'In transit') },
+                    { value: 'Delivered', label: t('Imefika', 'Delivered') },
+                  ],
+                },
+              ]}
+              dateAccessor={y => y.date}
+              dateLabel={t('Tarehe ya oda', 'Order date')}
+              onRowClick={y => {
+                const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
+                setViewDispatch({ ...y, cusName })
+              }}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Oda #', 'Order #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => {
+                    const y = row.original
+                    const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
+                    return (
+                      <TableStack
+                        mono
+                        title={<TableCode onClick={() => setViewDispatch({ ...y, cusName })}>{y.no}</TableCode>}
+                        sub={y.date}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'client',
+                  header: t('Kiwanda', 'Factory Client'),
+                  accessorFn: y => s.customers.find(z => z.id === y.cus)?.name || y.cus,
+                  cell: ({ row }) => {
+                    const y = row.original
+                    const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
+                    return <TableStack title={cusName} sub={`${spLabel(y.sp)} · ${t('Daraja', 'Grade')}: ${gradeLabel(y.grade)}`} />
+                  },
+                },
+                {
+                  id: 'kg',
+                  header: t('Uzito', 'Weight'),
+                  accessorKey: 'kg',
+                  cell: ({ row }) => <span className="font-mono font-bold text-slate-900">{f(row.original.kg)} kg</span>,
+                },
+                {
+                  id: 'carrier',
+                  header: t('Gari & Dereva', 'Carrier & Driver'),
+                  accessorFn: y => y.dis?.veh || 'T 342 EDK (KYC Truck)',
+                  cell: ({ row }) => (
+                    <TableStack
+                      title={row.original.dis?.veh || 'T 342 EDK (KYC Truck)'}
+                      sub={row.original.dis?.drv || 'Driver Assigned'}
+                    />
+                  ),
+                },
+                {
+                  id: 'status',
+                  header: t('Hali', 'Status'),
+                  accessorFn: y => y.dis?.st || 'In transit',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.dis?.st === 'Delivered' ? 'green' : 'amber'}>
+                      {row.original.dis?.st === 'Delivered' ? t('Imefika', 'Delivered') : t('Iko Njiani', 'In transit')}
+                    </Badge>
+                  ),
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const y = row.original
+                    const cusName = s.customers.find(z => z.id === y.cus)?.name || y.cus
+                    return (
+                      <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                        <TableViewBtn onClick={() => setViewDispatch({ ...y, cusName })} />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDispatchOrder(y)
+                            setDispForm({
+                              veh: y.dis?.veh || 'T 342 EDK (KYC 3-Ton Refrigerated)',
+                              drv: y.dis?.drv || 'Juma Ramadhani',
+                              st: y.dis?.st || 'In transit',
+                              temp: '1.8°C'
+                            })
+                          }}
+                          className="btn-secondary text-xs px-2.5 py-1"
+                        >
+                          {t('Sasisha', 'Update')}
+                        </button>
+                      </div>
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -364,7 +416,7 @@ export default function Transport() {
             <div key={tr.id} className="mobile-card flex flex-col gap-2" onClick={() => setViewTrip(tr)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <b className="text-sm text-slate-900 block truncate">{tr.from} → {tr.to}</b>
+                  <b className="text-sm text-slate-900 block leading-snug break-words">{tr.from} → {tr.to}</b>
                   <span className="text-[11px] font-mono text-slate-500">{refLabel(s, tr)} · {tr.veh || 'Fleet Truck'}</span>
                 </div>
                 <b className="font-mono text-sm text-slate-900 shrink-0 tabular-nums">{tzs(tr.cost)}</b>
@@ -377,59 +429,94 @@ export default function Transport() {
           ))}
         </div>
 
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Njia (Kutoka → Kwenda)', 'Route (From → To)')}</th>
-                <th>{t('Aina ya Safari', 'Run Type')}</th>
-                <th>{t('Mzigo & Uzito', 'Cargo & Weight')}</th>
-                <th>{t('Gari & Usafiri', 'Vehicle & Mode')}</th>
-                <th>{t('Gharama (TZS)', 'Trip Cost (TZS)')}</th>
-                <th>{t('Njia ya Malipo', 'Payment Channel')}</th>
-                <th>{t('Tarehe & Muda', 'Date & Time')}</th>
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trips.map(tr => (
-                <tr key={tr.id}>
-                  <td>
-                    <b className="text-slate-900 block">{tr.from} &rarr; {tr.to}</b>
-                    <small className="font-mono text-slate-400">{refLabel(s, tr)}</small>
-                  </td>
-                  <td>
-                    <Badge variant="blue">{tr.type}</Badge>
-                  </td>
-                  <td>
-                    <span className="text-slate-800 font-medium block">
-                      {tr.species ? spLabel(tr.species) : refLabel(s, tr)}
-                    </span>
-                    <small className="font-mono text-slate-500">
-                      {+tr.kg > 0 ? `${f(tr.kg)} kg` : '—'}
-                      {+tr.pricePerKg > 0 ? ` · ${tzs(tr.pricePerKg)}/kg` : ''}
-                    </small>
-                  </td>
-                  <td>
-                    <span className="text-slate-800 font-medium block">{tr.mode}</span>
-                    <small className="font-mono text-slate-400">{tr.veh || 'Fleet Truck'}</small>
-                  </td>
-                  <td>
-                    <b className="font-mono text-slate-900 text-sm">{tzs(tr.cost)}</b>
-                  </td>
-                  <td>
-                    <span className="text-xs text-slate-600">{tr.method || 'Bank Transfer'}</span>
-                  </td>
-                  <td>
-                    <span className="font-mono text-xs text-slate-500">{fmtT(atOf(tr))}</span>
-                  </td>
-                  <td className="text-right">
-                    <ViewBtn onClick={() => setViewTrip(tr)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={trips}
+            filterTitle={t('Vichujio vya Safari', 'Filters')}
+            filterSubtitle={t('Tafuta na uchuje gharama za safari za usafiri', 'Search and filter transport trip expenses')}
+            searchPlaceholder={t('Tafuta njia, kumbukumbu au gari...', 'Search route, ref or vehicle...')}
+            searchAccessor={tr => `${tr.from} ${tr.to} ${refLabel(s, tr)} ${tr.veh || ''} ${tr.type || ''}`}
+            filters={[
+              {
+                key: 'type',
+                label: t('Aina Zote', 'All Run Types'),
+                options: Array.from(new Set(trips.map(tr => tr.type).filter(Boolean))).map(tp => ({ value: tp, label: tp })),
+              },
+            ]}
+            dateAccessor={tr => atOf(tr)}
+            dateLabel={t('Tarehe ya safari', 'Trip date')}
+            onRowClick={tr => setViewTrip(tr)}
+            columns={[
+              {
+                id: 'ref',
+                header: t('Kumbukumbu #', 'Ref #'),
+                accessorFn: tr => refLabel(s, tr),
+                cell: ({ row }) => (
+                  <TableCode onClick={() => setViewTrip(row.original)}>
+                    {refLabel(s, row.original)}
+                  </TableCode>
+                ),
+              },
+              {
+                id: 'route',
+                header: t('Njia (Kutoka → Kwenda)', 'Route (From → To)'),
+                accessorFn: tr => `${tr.from} -> ${tr.to}`,
+                cell: ({ row }) => (
+                  <TableStack
+                    title={`${row.original.from} → ${row.original.to}`}
+                    sub={row.original.species ? spLabel(row.original.species) : null}
+                  />
+                ),
+              },
+              {
+                id: 'type',
+                header: t('Aina ya Safari', 'Run Type'),
+                accessorKey: 'type',
+                cell: ({ row }) => <Badge variant="blue">{row.original.type}</Badge>,
+              },
+              {
+                id: 'cargo',
+                header: t('Uzito', 'Cargo & Weight'),
+                accessorFn: tr => +tr.kg || 0,
+                cell: ({ row }) => {
+                  const tr = row.original
+                  return (
+                    <TableStack
+                      mono
+                      title={+tr.kg > 0 ? `${f(tr.kg)} kg` : '—'}
+                      sub={+tr.pricePerKg > 0 ? `${tzs(tr.pricePerKg)}/kg` : null}
+                    />
+                  )
+                },
+              },
+              {
+                id: 'vehicle',
+                header: t('Gari & Usafiri', 'Vehicle & Mode'),
+                accessorKey: 'mode',
+                cell: ({ row }) => (
+                  <TableStack title={row.original.mode} sub={row.original.veh || 'Fleet Truck'} />
+                ),
+              },
+              {
+                id: 'cost',
+                header: t('Gharama (TZS)', 'Trip Cost'),
+                accessorKey: 'cost',
+                cell: ({ row }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{tzs(row.original.cost)}</span>,
+              },
+              {
+                id: 'at',
+                header: t('Tarehe & Muda', 'Date & Time'),
+                accessorFn: tr => atOf(tr),
+                cell: ({ row }) => <span className="font-mono text-xs text-slate-500 whitespace-nowrap">{fmtT(atOf(row.original))}</span>,
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => <TableViewBtn onClick={() => setViewTrip(row.original)} />,
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -446,7 +533,7 @@ export default function Transport() {
           fields={[
             { label: t('Namba ya Oda', 'Order Number'), value: viewDispatch.no, mono: true },
             { label: t('Kiwanda / Mteja', 'Factory Client'), value: viewDispatch.cusName },
-            { label: t('Aina & Daraja la Samaki', 'Species & Grade'), value: `${spLabel(viewDispatch.sp)} (${t('Daraja', 'Grade')} ${viewDispatch.grade})` },
+            { label: t('Aina & Daraja la Samaki', 'Species & Grade'), value: `${spLabel(viewDispatch.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewDispatch.grade)})` },
             { label: t('Uzito Uliosafirishwa', 'Dispatched Weight'), value: `${f(viewDispatch.kg)} kg`, mono: true, highlight: true },
             { label: t('Gari la Baridi', 'Refrigerated Vehicle'), value: viewDispatch.dis?.veh || 'T 342 EDK (KYC Truck)', mono: true },
             { label: t('Dereva', 'Driver'), value: viewDispatch.dis?.drv || 'Driver Assigned' },

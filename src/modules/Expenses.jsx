@@ -22,6 +22,7 @@ import {
 } from 'recharts'
 import { useS, trCost } from '../store'
 import { Modal, Field, Badge, DetailModal, ViewBtn, f, tzs } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 const CATS = [
   'Flake Ice & Insulated Crates',
@@ -196,7 +197,7 @@ export default function Expenses({ go }) {
             <h3 className="text-sm font-bold text-slate-900 m-0">{t('Daftari la Matumizi ya Uendeshaji', 'Operating Expense Journal')}</h3>
             <p className="text-xs text-slate-500 m-0">{t('Matumizi yote yaliyorekodiwa na uhasibu na uendeshaji', 'Line-item expenses recorded by accounting and operations')}</p>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {['All', ...CATS].map(cat => (
               <button
                 key={cat}
@@ -222,8 +223,8 @@ export default function Expenses({ go }) {
             .map(e => (
               <div key={e.id} className="mobile-card flex items-center justify-between gap-2.5" onClick={() => setViewExp(e)}>
                 <div className="min-w-0">
-                  <b className="text-sm text-slate-900 block truncate">{e.cat}</b>
-                  <span className="text-[11px] text-slate-600 block truncate">{e.desc || e.cat}</span>
+                  <b className="text-sm text-slate-900 block leading-snug break-words">{e.cat}</b>
+                  <span className="text-[11px] text-slate-600 block leading-snug break-words">{e.desc || e.cat}</span>
                   <span className="text-[10px] font-mono text-slate-400">{e.date}</span>
                 </div>
                 <div className="text-right shrink-0">
@@ -236,48 +237,69 @@ export default function Expenses({ go }) {
             ))}
         </div>
 
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Kundi la Matumizi', 'Category')}</th>
-                <th>{t('Maelezo', 'Description')}</th>
-                <th>{t('Kiasi (TZS)', 'Amount (TZS)')}</th>
-                <th>{t('Tarehe', 'Date Logged')}</th>
-                <th>{t('Hali', 'Status')}</th>
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...s.exps]
-                .reverse()
-                .filter(e => catFilter === 'All' || e.cat === catFilter)
-                .map(e => (
-                  <tr key={e.id}>
-                    <td>
-                      <b className="text-slate-900">{e.cat}</b>
-                    </td>
-                    <td>
-                      <span className="text-slate-600 text-xs">{e.desc || e.cat}</span>
-                    </td>
-                    <td>
-                      <b className="font-mono text-slate-900">{tzs(e.amt)}</b>
-                    </td>
-                    <td>
-                      <span className="font-mono text-xs text-slate-500">{e.date}</span>
-                    </td>
-                    <td>
-                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        {t('Imeidhinishwa', 'Approved')}
-                      </span>
-                    </td>
-                    <td className="text-right">
-                      <ViewBtn onClick={() => setViewExp(e)} />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={[...s.exps].reverse()}
+            filterTitle={t('Vichujio vya Matumizi', 'Filters')}
+            filterSubtitle={t('Tafuta na uchuje kumbukumbu za matumizi ya uendeshaji', 'Search and filter operational expenses')}
+            searchPlaceholder={t('Tafuta kundi la matumizi au maelezo...', 'Search category, vendor or description...')}
+            searchAccessor={e => `${e.id || ''} ${e.cat} ${e.desc || ''}`}
+            filters={[
+              {
+                key: 'cat',
+                label: t('Makundi Yote', 'All Categories'),
+                options: CATS.map(c => ({ value: c, label: c })),
+              },
+            ]}
+            dateAccessor={e => e.date}
+            dateLabel={t('Tarehe ya matumizi', 'Expense date')}
+            onRowClick={e => setViewExp(e)}
+            columns={[
+              {
+                id: 'id',
+                header: t('Kumbukumbu #', 'Expense #'),
+                accessorFn: (e, i) => e.no || `EXP-${String(e.id || i + 1).slice(-4).toUpperCase()}`,
+                cell: ({ row }) => {
+                  const e = row.original
+                  return (
+                    <TableCode onClick={() => setViewExp(e)}>
+                      {e.no || `EXP-${String(e.id || row.index + 1).slice(-4).toUpperCase()}`}
+                    </TableCode>
+                  )
+                },
+              },
+              {
+                id: 'cat',
+                header: t('Kundi & Maelezo', 'Category & Description'),
+                accessorKey: 'cat',
+                cell: ({ row }) => <TableStack title={row.original.cat} sub={row.original.desc || row.original.cat} />,
+              },
+              {
+                id: 'amt',
+                header: t('Kiasi (TZS)', 'Amount (TZS)'),
+                accessorKey: 'amt',
+                cell: ({ row }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{tzs(row.original.amt)}</span>,
+              },
+              {
+                id: 'date',
+                header: t('Tarehe', 'Date Logged'),
+                accessorKey: 'date',
+                cell: ({ row }) => <span className="font-mono text-xs text-slate-500">{row.original.date}</span>,
+              },
+              {
+                id: 'status',
+                header: t('Hali', 'Status'),
+                accessorFn: () => 'approved',
+                cell: () => <Badge variant="green">{t('Imeidhinishwa', 'Approved')}</Badge>,
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => <TableViewBtn onClick={() => setViewExp(row.original)} />,
+              },
+            ]}
+          />
         </div>
       </div>
 

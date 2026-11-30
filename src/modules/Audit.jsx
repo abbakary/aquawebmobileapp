@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useS } from '../store'
 import { Badge, DetailModal, ViewBtn } from '../ui'
+import DataTable, { TableCode, TableViewBtn } from '../components/DataTable'
 
 export default function Audit() {
   const { s, t } = useS()
@@ -48,8 +49,8 @@ export default function Audit() {
         </span>
       </div>
 
-      {/* Search */}
-      <div className="relative w-full">
+      {/* Mobile Search */}
+      <div className="relative w-full md:hidden">
         <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
@@ -84,7 +85,7 @@ export default function Audit() {
               </div>
               <b className="text-xs font-mono text-slate-900 break-words">{x.m}</b>
               <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                <span className="font-semibold text-slate-700 flex items-center gap-1.5 min-w-0 truncate">
+                <span className="font-semibold text-slate-700 flex items-center gap-1.5 min-w-0 leading-snug break-words">
                   <User size={13} className="text-blue-700 shrink-0" /> {x.u}
                 </span>
                 <span className="text-blue-700 font-bold text-[11px] shrink-0">{t('Angalia', 'View')} &rarr;</span>
@@ -95,45 +96,72 @@ export default function Audit() {
       </div>
 
       {/* Audit Log Table */}
-      <div className="hidden md:block data-table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('Muda', 'Timestamp')}</th>
-              <th>{t('Mfanyakazi & Wadhifa', 'Staff User & Role')}</th>
-              <th>{t('Kitendo & Tukio Lililothibitishwa', 'Action & Verified Event')}</th>
-              <th>{t('Uthibitisho', 'Integrity')}</th>
-              <th className="text-right">{t('Vitendo', 'Actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.map(x => (
-              <tr key={x.id}>
-                <td>
-                  <span className="font-mono text-xs text-slate-600 flex items-center gap-1.5">
-                    <Clock size={12} className="text-slate-400" /> {x.t}
-                  </span>
-                </td>
-                <td>
-                  <span className="font-semibold text-slate-900 flex items-center gap-1.5">
-                    <User size={13} className="text-blue-700" /> {x.u}
-                  </span>
-                </td>
-                <td>
-                  <b className="text-slate-800 font-mono text-xs">{x.m}</b>
-                </td>
-                <td>
-                  <span className="text-[11px] font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {t('IMETHIBITISHWA', 'VERIFIED')}
-                  </span>
-                </td>
-                <td className="text-right">
-                  <ViewBtn onClick={() => setViewLog(x)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="hidden md:block">
+        <DataTable
+          data={s.audit}
+          filterTitle={t('Vichujio vya Ukaguzi', 'Filters')}
+          filterSubtitle={t('Tafuta na uchuje kumbukumbu za ukaguzi kwa mtumiaji au tukio', 'Search and filter audit entries by staff user or event')}
+          searchPlaceholder={t('Tafuta kumbukumbu kwa tukio au mfanyakazi...', 'Search audit trail by event description or staff user...')}
+          searchAccessor={x => `${x.id || ''} ${x.u} ${x.m} ${x.t}`}
+          filters={[
+            {
+              key: 'u',
+              label: t('Watumiaji Wote', 'All Staff Users'),
+              options: Array.from(new Set(s.audit.map(x => x.u).filter(Boolean))).map(u => ({ value: u, label: u })),
+            },
+          ]}
+          onRowClick={x => setViewLog(x)}
+          columns={[
+            {
+              id: 'id',
+              header: t('Kumbukumbu #', 'Entry #'),
+              accessorFn: (x, i) => `AUD-${String(x.id || i + 1).slice(-4).toUpperCase()}`,
+              cell: ({ row }) => (
+                <TableCode onClick={() => setViewLog(row.original)}>
+                  {`AUD-${String(row.original.id || row.index + 1).slice(-4).toUpperCase()}`}
+                </TableCode>
+              ),
+            },
+            {
+              id: 't',
+              header: t('Muda', 'Timestamp'),
+              accessorKey: 't',
+              cell: ({ row }) => (
+                <span className="font-mono text-xs text-slate-600 inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Clock size={12} className="text-slate-400 shrink-0" /> {row.original.t}
+                </span>
+              ),
+            },
+            {
+              id: 'u',
+              header: t('Mfanyakazi & Wadhifa', 'Staff User & Role'),
+              accessorKey: 'u',
+              cell: ({ row }) => (
+                <span className="font-semibold text-slate-900 inline-flex items-center gap-1.5">
+                  <User size={13} className="text-blue-700 shrink-0" /> {row.original.u}
+                </span>
+              ),
+            },
+            {
+              id: 'm',
+              header: t('Kitendo & Tukio Lililothibitishwa', 'Action & Verified Event'),
+              accessorKey: 'm',
+              cell: ({ row }) => <span className="text-slate-800 font-mono text-xs">{row.original.m}</span>,
+            },
+            {
+              id: 'integrity',
+              header: t('Uthibitisho', 'Integrity'),
+              accessorFn: () => 'verified',
+              cell: () => <Badge variant="green">{t('IMETHIBITISHWA', 'VERIFIED')}</Badge>,
+            },
+            {
+              id: 'actions',
+              header: t('Vitendo', 'Actions'),
+              meta: { align: 'right', nowrap: true },
+              cell: ({ row }) => <TableViewBtn onClick={() => setViewLog(row.original)} />,
+            },
+          ]}
+        />
       </div>
 
       {viewLog && (

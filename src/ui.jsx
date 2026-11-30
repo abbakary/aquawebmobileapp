@@ -18,7 +18,7 @@ import {
   CloudUpload,
   Gauge
 } from 'lucide-react'
-import { getInitialLang } from './i18n'
+import { getInitialLang, spName, gradeName } from './i18n'
 import { useDevice } from './device'
 import { useS } from './store'
 
@@ -426,7 +426,7 @@ export function TraceabilityModal({ batch, onClose }) {
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[11px] text-sky-400 font-mono uppercase tracking-wider">Certified GS1 & FiRCIS Traceable</span>
-              <h4 className="text-lg font-bold m-0">{batch.sp} ({batch.grade})</h4>
+              <h4 className="text-lg font-bold m-0">{spName(batch.sp)} ({gradeName(batch.grade)})</h4>
             </div>
             <div className="bg-white/10 backdrop-blur px-3 py-1 rounded-lg border border-white/20 text-xs font-mono font-bold">
               {batch.kg} KG
@@ -613,7 +613,7 @@ export function SyncQueueModal({ open, onClose }) {
             {pendingQueue.map(item => (
               <div key={item.id} className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
-                  <b className="text-slate-900 block truncate">{item.label || item.op}</b>
+                  <b className="text-slate-900 block break-words">{item.label || item.op}</b>
                   <span className="text-[11px] text-slate-500 font-mono">
                     {new Date(item.createdAt).toLocaleTimeString()} · {item.op}
                   </span>
@@ -646,7 +646,7 @@ export function OfflineIndicator() {
   if (!store) return null
   const { isOnline, isSlowNetwork, pendingSyncCount, syncing, syncNow } = store
 
-  if (isOnline && !isSlowNetwork && pendingSyncCount === 0) return null
+  if (isOnline && pendingSyncCount === 0) return null
 
   return (
     <>
@@ -659,7 +659,7 @@ export function OfflineIndicator() {
           ) : (
             <CloudUpload size={15} className="text-emerald-400 shrink-0" />
           )}
-          <span className="truncate">
+          <span>
             {!isOnline
               ? uiT('Nje ya Mtandao — Data inahifadhiwa', 'Offline Mode — Saved locally')
               : pendingSyncCount > 0

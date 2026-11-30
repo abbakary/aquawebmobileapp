@@ -23,6 +23,47 @@ export const SPECIES_SW = {
   'Catfish': 'Kambale'
 }
 
+export const GRADES = ['Large', 'Medium', 'Small']
+
+export const GRADE_CANONICAL = {
+  A: 'Large',
+  B: 'Medium',
+  C: 'Small',
+  Large: 'Large',
+  Medium: 'Medium',
+  Small: 'Small',
+  Kubwa: 'Large',
+  Kati: 'Medium',
+  Ndogo: 'Small',
+  Standard: 'Medium',
+}
+
+export const GRADES_SW = {
+  Large: 'Kubwa',
+  Medium: 'Kati',
+  Small: 'Ndogo',
+}
+
+export const GRADES_EN = {
+  Large: 'Large',
+  Medium: 'Medium',
+  Small: 'Small',
+}
+
+export function normalizeGrade(grade) {
+  if (!grade) return 'Large'
+  const clean = String(grade).trim()
+  const titled = clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase()
+  return GRADE_CANONICAL[clean] || GRADE_CANONICAL[titled] || clean
+}
+
+export function gradeName(grade, lang = getInitialLang()) {
+  if (!grade) return grade
+  const canon = normalizeGrade(grade)
+  if (lang === 'sw') return GRADES_SW[canon] || canon
+  return GRADES_EN[canon] || canon
+}
+
 export const CATS_SW = {
   'Individual Fisherman': 'Mvuvi Binafsi',
   'Independent Fisherman': 'Mvuvi Huru',

@@ -412,7 +412,7 @@ export default function Landing({ go: nav }) {
                     <span className="text-slate-300">{t('Sangara, Sato na Dagaa', 'Nile Perch, Tilapia & Dagaa')}</span>
                   </div>
                 </div>
-                <span className="text-xs font-mono text-sky-300 font-bold">{t('Ubora wa Daraja A', 'Grade A Verified')}</span>
+                <span className="text-xs font-mono text-sky-300 font-bold">{t('Ubora wa Daraja la Kubwa', 'Large Grade Verified')}</span>
               </div>
             </div>
           </div>

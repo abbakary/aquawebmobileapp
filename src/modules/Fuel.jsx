@@ -44,6 +44,7 @@ import {
 } from '../store'
 import { Modal, Field, Badge, DetailModal, ViewBtn, f, tzs, fmtT } from '../ui'
 import { useDevice } from '../device'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 import FishermanAccountModal from '../components/FishermanAccountModal'
 
 const CREW_ROLES = [
@@ -721,10 +722,10 @@ export default function Fuel({ go }) {
       <div className="md:hidden rounded-2xl bg-gradient-to-br from-[#052d56] to-[#0b3a8c] text-white p-4 shadow-md flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 block truncate">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 block leading-tight break-words">
               {t('KITUO CHA MAFUTA · MWALO', 'DOCK DISPENSARY')}
             </span>
-            <h2 className="text-base font-extrabold text-white m-0 mt-0.5 truncate">
+            <h2 className="text-base font-extrabold text-white m-0 mt-0.5 leading-snug break-words">
               {t('Mafuta & Mikopo ya Wavuvi', 'Fishing Fuel & Credit')}
             </h2>
           </div>
@@ -735,19 +736,19 @@ export default function Fuel({ go }) {
 
         <div className="grid grid-cols-3 gap-2 text-xs">
           <div className="min-w-0 rounded-xl bg-white/10 p-2.5 border border-white/10">
-            <span className="text-[10px] text-amber-300 font-semibold block truncate">{t('Petroli', 'Petrol')}</span>
-            <b className="font-mono text-xs text-white block truncate tabular-nums">{f(totalPetrolStock)} L</b>
-            <span className="text-[10px] text-sky-200 block truncate">{petrolPct}%</span>
+            <span className="text-[10px] text-amber-300 font-semibold block leading-tight break-words">{t('Petroli', 'Petrol')}</span>
+            <b className="font-mono text-xs text-white block leading-tight break-words tabular-nums">{f(totalPetrolStock)} L</b>
+            <span className="text-[10px] text-sky-200 block leading-tight">{petrolPct}%</span>
           </div>
           <div className="min-w-0 rounded-xl bg-white/10 p-2.5 border border-white/10">
-            <span className="text-[10px] text-sky-300 font-semibold block truncate">{t('Dizeli', 'Diesel')}</span>
-            <b className="font-mono text-xs text-white block truncate tabular-nums">{f(totalDieselStock)} L</b>
-            <span className="text-[10px] text-sky-200 block truncate">{dieselPct}%</span>
+            <span className="text-[10px] text-sky-300 font-semibold block leading-tight break-words">{t('Dizeli', 'Diesel')}</span>
+            <b className="font-mono text-xs text-white block leading-tight break-words tabular-nums">{f(totalDieselStock)} L</b>
+            <span className="text-[10px] text-sky-200 block leading-tight">{dieselPct}%</span>
           </div>
           <div className="min-w-0 rounded-xl bg-white/10 p-2.5 border border-white/10">
-            <span className="text-[10px] text-rose-300 font-semibold block truncate">{t('Deni', 'Debt')}</span>
-            <b className="font-mono text-[11px] text-rose-200 block truncate tabular-nums">{tzs(totalCreditDebt)}</b>
-            <span className="text-[10px] text-sky-200 block truncate">{suppliers.length} {t('akaunti', 'accts')}</span>
+            <span className="text-[10px] text-rose-300 font-semibold block leading-tight break-words">{t('Deni', 'Debt')}</span>
+            <b className="font-mono text-[11px] text-rose-200 block leading-tight break-words tabular-nums">{tzs(totalCreditDebt)}</b>
+            <span className="text-[10px] text-sky-200 block leading-tight break-words">{suppliers.length} {t('akaunti', 'accts')}</span>
           </div>
         </div>
 
@@ -755,30 +756,30 @@ export default function Fuel({ go }) {
           <button
             type="button"
             onClick={() => openIssueModal()}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-[#18b8b2] hover:bg-[#139c97] text-white font-bold text-xs flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-[#18b8b2] hover:bg-[#139c97] text-white font-bold text-xs flex items-center justify-center text-center leading-tight gap-1.5"
           >
-            <FuelIcon size={14} /> <span className="truncate">{t('Toa Mafuta', 'Issue Fuel')}</span>
+            <FuelIcon size={14} className="shrink-0" /> <span>{t('Toa Mafuta', 'Issue Fuel')}</span>
           </button>
           <button
             type="button"
             onClick={openCreateAccountModal}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center text-center leading-tight gap-1.5"
           >
-            <UserPlus size={14} /> <span className="truncate">{t('Sajili Boti', 'Onboard Boat')}</span>
+            <UserPlus size={14} className="shrink-0" /> <span>{t('Sajili Boti', 'Onboard Boat')}</span>
           </button>
           <button
             type="button"
             onClick={openPurchaseModal}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center text-center leading-tight gap-1.5"
           >
-            <Truck size={14} /> <span className="truncate">{t('Jaza Tanki', 'Restock')}</span>
+            <Truck size={14} className="shrink-0" /> <span>{t('Jaza Tanki', 'Restock')}</span>
           </button>
           <button
             type="button"
             onClick={openSettlementModal}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-amber-500/90 hover:bg-amber-500 text-white font-bold text-xs flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-amber-500/90 hover:bg-amber-500 text-white font-bold text-xs flex items-center justify-center text-center leading-tight gap-1.5"
           >
-            <ArrowDownRight size={14} /> <span className="truncate">{t('Kata Samaki', 'Settle Catch')}</span>
+            <ArrowDownRight size={14} className="shrink-0" /> <span>{t('Kata Samaki', 'Settle Catch')}</span>
           </button>
         </div>
       </div>
@@ -892,9 +893,9 @@ export default function Fuel({ go }) {
                   : 'bg-slate-50/70 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <span className="inline-flex items-center gap-1.5 min-w-0">
+              <span className="inline-flex items-center gap-1.5 min-w-0 text-left">
                 <Icon size={14} className={`shrink-0 ${isActive ? 'text-sky-300' : tab.color}`} />
-                <span className="truncate">{tab.mobileLabel}</span>
+                <span className="leading-tight break-words">{tab.mobileLabel}</span>
               </span>
               <span
                 className={`px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
@@ -942,7 +943,7 @@ export default function Fuel({ go }) {
       {/* VIEW: DAILY FUEL ISSUES */}
       {activeView === 'issue' && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex md:hidden flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             <div className="relative flex-1 w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
@@ -976,13 +977,6 @@ export default function Fuel({ go }) {
                     : t('Mwisho wa Msimu', 'End of Season')}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => openIssueModal()}
-                className="hidden md:inline-flex btn-primary text-xs whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 font-bold"
-              >
-                <Plus size={14} /> {t('Toa Mafuta', 'Record Fuel Issue')}
-              </button>
             </div>
           </div>
 
@@ -1009,8 +1003,8 @@ export default function Fuel({ go }) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <b className="text-sm text-slate-900 block truncate">{sup?.name || item.supId}</b>
-                      <span className="text-[11px] font-mono text-blue-800 block truncate">
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{sup?.name || item.supId}</b>
+                      <span className="text-[11px] font-mono text-blue-800 block leading-snug break-words">
                         {item.no} · {item.boatReg || boat?.code || boat?.regNo || '—'}
                       </span>
                       <span className="text-[11px] text-slate-500 block">
@@ -1028,8 +1022,8 @@ export default function Fuel({ go }) {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-xs">
-                    <span className="text-slate-500 truncate">{item.arrangement}</span>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                    <span className="text-slate-500 leading-snug break-words">{item.arrangement}</span>
                     <span className="text-blue-700 font-bold inline-flex items-center gap-1 shrink-0">
                       <Receipt size={13} /> {t('Risiti', 'Receipt')}
                     </span>
@@ -1044,113 +1038,206 @@ export default function Fuel({ go }) {
             )}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Risiti #', 'Receipt #')}</th>
-                  <th>{t('Tarehe na Saa', 'Date & Time')}</th>
-                  <th>{t('Mvuvi / BMU', 'Fisherman / BMU')}</th>
-                  <th>{t('Boti & Namba', 'Boat & Reg')}</th>
-                  <th>{t('Mafuta & Kiasi', 'Fuel & Quantity')}</th>
-                  <th>{t('Jumla (TZS)', 'Total Amount')}</th>
-                  <th>{t('Aina ya Malipo', 'Payment Type')}</th>
-                  <th>{t('Imelipwa Sasa', 'Paid Now')}</th>
-                  <th>{t('Deni Lililobaki', 'Outstanding')}</th>
-                  <th className="text-right">{t('Hatua', 'Action')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredIssues.map(item => {
-                  const sup = suppliers.find(x => x.id === item.supId)
-                  const boat = boats.find(b => b.id === item.boatId)
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                      <td className="font-mono font-bold text-blue-900">{item.no}</td>
-                      <td>
-                        <span className="text-xs text-slate-700 block font-medium">{item.date}</span>
-                        <span className="text-[11px] text-slate-400 font-mono">{fmtT(item.at || item.date)}</span>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{sup?.name || item.supId}</b>
-                        <span className="text-[11px] text-slate-500 font-mono">{sup?.phone || '-'}</span>
-                      </td>
-                      <td>
-                        <span className="font-mono font-bold text-slate-800 block">
-                          {item.boatReg || boat?.code || boat?.regNo || '-'}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {boat?.name ? `${boat.name} · ` : ''}{item.notes || t('Safari ya Uvuvi Ziwani', 'Lake Fishing Expedition')}
-                        </span>
-                      </td>
-                      <td>
-                        <Badge variant={item.fuel === 'Petrol' ? 'amber' : 'blue'}>
-                          {item.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}
-                        </Badge>
-                        <span className="font-mono font-bold text-slate-900 ml-2 tabular-nums">
-                          {f(item.litres)} L
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">@ TZS {f(item.price)}/L</span>
-                      </td>
-                      <td className="font-mono font-bold text-slate-900 tabular-nums">{tzs(item.total)}</td>
-                      <td>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                            item.arrangement === 'Cash'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : item.arrangement === 'Partial'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-purple-50 text-purple-800 border-purple-200'
-                          }`}
-                        >
-                          {item.arrangement === 'Cash'
-                            ? t('Taslimu', 'Cash')
-                            : item.arrangement === 'Partial'
-                            ? t('Nusu', 'Partial')
-                            : item.arrangement === 'By Fish Delivery'
-                            ? t('Kwa Samaki', 'By Fish Delivery')
-                            : item.arrangement}
-                        </span>
-                      </td>
-                      <td className="font-mono text-emerald-700 font-medium tabular-nums">{tzs(item.paid)}</td>
-                      <td className="font-mono font-bold tabular-nums">
-                        {item.balance > 0 ? (
-                          <span className="text-red-600">+{tzs(item.balance)}</span>
-                        ) : (
-                          <span className="text-slate-400">TZS 0</span>
-                        )}
-                      </td>
-                      <td className="text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReceiptRecord({
-                              ...item,
-                              supName: sup?.name || item.supId,
-                              supNo: sup?.no || '—',
-                              boatReg: item.boatReg || boat?.regNo || boat?.code || '—',
-                              boatName: boat?.name || '—',
-                            })
-                            setIssueStep(3)
-                            setIssueModalOpen(true)
-                          }}
-                          className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 transition"
-                        >
-                          <Receipt size={13} /> {t('Tazama Risiti', 'View Receipt')}
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-                {filteredIssues.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="text-center py-8 text-slate-400">
-                      {t('Hakuna rekodi ya mafuta inayolingana na utafutaji huu.', 'No fuel issue records match this filter.')}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="hidden md:block">
+            <DataTable
+              data={filteredIssues}
+              getRowId={r => r.id}
+              filterTitle={t('Orodha ya Mafuta Yaliyotolewa', 'Daily Fuel Issues Ledger')}
+              filterSubtitle={t('Chuja risiti za mafuta kwa mvuvi, boti, aina au utaratibu wa malipo', 'Search and filter fuel issues by receipt #, boat, fisherman, or payment type')}
+              searchPlaceholder={t('Tafuta risiti (FUEL-...), boti au mvuvi...', 'Search by receipt #, boat, or fisherman...')}
+              searchAccessor={item => {
+                const sup = suppliers.find(x => x.id === item.supId)
+                const boat = boats.find(b => b.id === item.boatId)
+                return `${item.no} ${sup?.name || item.supId} ${item.boatReg || boat?.code || boat?.regNo || ''} ${boat?.name || ''} ${item.fuel} ${item.arrangement}`
+              }}
+              filters={[
+                {
+                  key: 'arrangement',
+                  label: t('Malipo', 'Payment Type'),
+                  allLabel: t('Aina Zote', 'All Payment Types'),
+                  accessor: item => item.arrangement,
+                },
+                {
+                  key: 'fuel',
+                  label: t('Mafuta', 'Fuel'),
+                  allLabel: t('Mafuta Yote', 'All Fuels'),
+                  accessor: item => item.fuel,
+                },
+              ]}
+              dateAccessor={item => item.date}
+              dateLabel={t('Tarehe', 'Date')}
+              toggle={{
+                label: t('Yenye Deni Tu', 'Has Balance Only'),
+                predicate: item => (item.balance || 0) > 0,
+              }}
+              toolbarRight={
+                <button
+                  type="button"
+                  onClick={() => openIssueModal()}
+                  className="btn-primary text-xs whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 font-bold"
+                >
+                  <Plus size={14} /> {t('Toa Mafuta', 'Record Fuel Issue')}
+                </button>
+              }
+              emptyText={t('Hakuna rekodi ya mafuta inayolingana na utafutaji huu.', 'No fuel issue records match this filter.')}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Risiti #', 'Receipt #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => {
+                    const item = row.original
+                    const sup = suppliers.find(x => x.id === item.supId)
+                    const boat = boats.find(b => b.id === item.boatId)
+                    return (
+                      <TableCode
+                        onClick={() => {
+                          setReceiptRecord({
+                            ...item,
+                            supName: sup?.name || item.supId,
+                            supNo: sup?.no || '—',
+                            boatReg: item.boatReg || boat?.regNo || boat?.code || '—',
+                            boatName: boat?.name || '—',
+                          })
+                          setIssueStep(3)
+                          setIssueModalOpen(true)
+                        }}
+                      >
+                        {item.no}
+                      </TableCode>
+                    )
+                  },
+                },
+                {
+                  id: 'date',
+                  header: t('Tarehe na Saa', 'Date & Time'),
+                  accessorKey: 'date',
+                  cell: ({ row }) => <TableStack title={row.original.date} sub={fmtT(row.original.at || row.original.date)} mono />,
+                },
+                {
+                  id: 'sup',
+                  header: t('Mvuvi / BMU', 'Fisherman / BMU'),
+                  accessorFn: item => suppliers.find(x => x.id === item.supId)?.name || item.supId,
+                  cell: ({ row }) => {
+                    const sup = suppliers.find(x => x.id === row.original.supId)
+                    return <TableStack title={sup?.name || row.original.supId} sub={sup?.phone || '-'} />
+                  },
+                },
+                {
+                  id: 'boat',
+                  header: t('Boti & Namba', 'Boat & Reg'),
+                  accessorFn: item => {
+                    const boat = boats.find(b => b.id === item.boatId)
+                    return item.boatReg || boat?.code || boat?.regNo || '-'
+                  },
+                  cell: ({ row }) => {
+                    const item = row.original
+                    const boat = boats.find(b => b.id === item.boatId)
+                    return (
+                      <TableStack
+                        title={item.boatReg || boat?.code || boat?.regNo || '-'}
+                        sub={`${boat?.name ? `${boat.name} · ` : ''}${item.notes || t('Safari ya Uvuvi Ziwani', 'Lake Fishing Expedition')}`}
+                        mono
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'fuelQty',
+                  header: t('Mafuta & Kiasi', 'Fuel & Quantity'),
+                  accessorKey: 'litres',
+                  cell: ({ row }) => {
+                    const item = row.original
+                    return (
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={item.fuel === 'Petrol' ? 'amber' : 'blue'}>
+                            {item.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}
+                          </Badge>
+                          <span className="font-mono font-bold text-slate-900 tabular-nums">{f(item.litres)} L</span>
+                        </div>
+                        <span className="text-[11px] text-slate-400 block mt-0.5">@ TZS {f(item.price)}/L</span>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'total',
+                  header: t('Jumla (TZS)', 'Total Amount'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'total',
+                  cell: ({ row }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{tzs(row.original.total)}</span>,
+                },
+                {
+                  id: 'arrangement',
+                  header: t('Aina ya Malipo', 'Payment Type'),
+                  accessorKey: 'arrangement',
+                  cell: ({ row }) => {
+                    const arr = row.original.arrangement
+                    return (
+                      <Badge variant={arr === 'Cash' ? 'green' : arr === 'Partial' ? 'amber' : 'blue'}>
+                        {arr === 'Cash'
+                          ? t('Taslimu', 'Cash')
+                          : arr === 'Partial'
+                          ? t('Nusu', 'Partial')
+                          : arr === 'By Fish Delivery'
+                          ? t('Kwa Samaki', 'By Fish Delivery')
+                          : arr}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'paid',
+                  header: t('Imelipwa Sasa', 'Paid Now'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'paid',
+                  cell: ({ row }) => <span className="font-mono text-emerald-700 font-medium tabular-nums">{tzs(row.original.paid)}</span>,
+                },
+                {
+                  id: 'balance',
+                  header: t('Deni Lililobaki', 'Outstanding'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'balance',
+                  cell: ({ row }) => (
+                    <span className="font-mono font-bold tabular-nums">
+                      {row.original.balance > 0 ? (
+                        <span className="text-red-600">+{tzs(row.original.balance)}</span>
+                      ) : (
+                        <span className="text-slate-400">TZS 0</span>
+                      )}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'actions',
+                  header: t('Hatua', 'Action'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const item = row.original
+                    const sup = suppliers.find(x => x.id === item.supId)
+                    const boat = boats.find(b => b.id === item.boatId)
+                    return (
+                      <TableViewBtn
+                        label={t('Risiti', 'Receipt')}
+                        onClick={() => {
+                          setReceiptRecord({
+                            ...item,
+                            supName: sup?.name || item.supId,
+                            supNo: sup?.no || '—',
+                            boatReg: item.boatReg || boat?.regNo || boat?.code || '—',
+                            boatName: boat?.name || '—',
+                          })
+                          setIssueStep(3)
+                          setIssueModalOpen(true)
+                        }}
+                      />
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -1217,15 +1304,15 @@ export default function Fuel({ go }) {
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <b className="text-sm sm:text-base text-slate-900 leading-tight truncate">{sup.name}</b>
+                            <b className="text-sm sm:text-base text-slate-900 leading-snug break-words">{sup.name}</b>
                             <Badge variant="green">{sup.status || t('Hai', 'Active')}</Badge>
                           </div>
-                          <span className="text-[11px] text-slate-500 font-mono block mt-0.5 truncate">
+                          <span className="text-[11px] text-slate-500 font-mono block mt-0.5 leading-snug break-words">
                             {sup.no || '—'} · {sup.phone || '—'}
                           </span>
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
+                          <span className="text-[11px] text-slate-500 flex items-center gap-1 leading-snug break-words">
                             <MapPin size={11} className="text-slate-400 shrink-0" />
-                            <span className="truncate">{sup.site || boat?.landingSite || '—'}</span>
+                            <span>{sup.site || boat?.landingSite || '—'}</span>
                           </span>
                         </div>
                       </div>
@@ -1240,15 +1327,15 @@ export default function Fuel({ go }) {
                     <div className="p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <div className="min-w-0">
                         <span className="text-slate-400 text-[10px] uppercase font-bold block">{t('Jina la Boti', 'Vessel Name')}</span>
-                        <b className="text-slate-800 block truncate">{boat?.name || sup.boat || t('Haijasajiliwa', 'Not Linked')}</b>
+                        <b className="text-slate-800 block leading-snug break-words">{boat?.name || sup.boat || t('Haijasajiliwa', 'Not Linked')}</b>
                       </div>
                       <div className="min-w-0">
                         <span className="text-slate-400 text-[10px] uppercase font-bold block">{t('Injini', 'Engine')}</span>
-                        <span className="text-slate-700 font-medium truncate block">{boat?.engine || '—'}</span>
+                        <span className="text-slate-700 font-medium leading-snug break-words block">{boat?.engine || '—'}</span>
                       </div>
                       <div className="col-span-2 sm:col-span-1 min-w-0">
                         <span className="text-slate-400 text-[10px] uppercase font-bold block">{t('Muundo', 'Hull Type')}</span>
-                        <span className="text-slate-700 truncate block">{boat?.boatType || '—'}</span>
+                        <span className="text-slate-700 leading-snug break-words block">{boat?.boatType || '—'}</span>
                       </div>
                     </div>
 
@@ -1257,7 +1344,7 @@ export default function Fuel({ go }) {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Users size={14} className="text-blue-800 shrink-0" />
-                          <b className="text-xs text-blue-950 font-bold truncate">{t('Mabaharia wa Boti', 'Assigned Boat Crew')}</b>
+                          <b className="text-xs text-blue-950 font-bold leading-tight break-words">{t('Mabaharia wa Boti', 'Assigned Boat Crew')}</b>
                           <span className="px-1.5 py-0.2 rounded-full bg-blue-200/70 text-blue-900 font-mono text-[10px] font-bold shrink-0">
                             {crewList.length}
                           </span>
@@ -1285,8 +1372,8 @@ export default function Fuel({ go }) {
                                   {c.name.slice(0, 1)}
                                 </div>
                                 <div className="min-w-0">
-                                  <b className="text-slate-900 text-[11px] block leading-tight truncate">{c.name}</b>
-                                  <span className="text-[10px] text-slate-500 block leading-tight truncate">{c.role}</span>
+                                  <b className="text-slate-900 text-[11px] block leading-tight break-words">{c.name}</b>
+                                  <span className="text-[10px] text-slate-500 block leading-tight break-words">{c.role}</span>
                                 </div>
                               </div>
                               <span className="text-[10px] text-slate-400 font-mono shrink-0">{c.phone || '-'}</span>
@@ -1305,18 +1392,18 @@ export default function Fuel({ go }) {
                     {/* 3 KPI Chips */}
                     <div className="grid grid-cols-3 gap-2">
                       <div className="min-w-0 p-2 bg-red-50/80 border border-red-200 rounded-xl text-center">
-                        <span className="text-[10px] uppercase font-bold text-red-700 block truncate">{t('Deni Mafuta', 'Fuel Debt')}</span>
-                        <b className="text-xs sm:text-sm font-mono font-bold text-red-700 block truncate tabular-nums">{tzs(statement.fuelDebt)}</b>
+                        <span className="text-[10px] uppercase font-bold text-red-700 block leading-tight break-words">{t('Deni Mafuta', 'Fuel Debt')}</span>
+                        <b className="text-xs sm:text-sm font-mono font-bold text-red-700 block leading-tight break-words tabular-nums">{tzs(statement.fuelDebt)}</b>
                       </div>
 
                       <div className="min-w-0 p-2 bg-blue-50/80 border border-blue-200 rounded-xl text-center">
-                        <span className="text-[10px] uppercase font-bold text-blue-700 block truncate">{t('Samaki (kg)', 'Delivered')}</span>
-                        <b className="text-xs sm:text-sm font-mono font-bold text-blue-900 block truncate tabular-nums">{f(totalKgDelivered)} kg</b>
+                        <span className="text-[10px] uppercase font-bold text-blue-700 block leading-tight break-words">{t('Samaki (kg)', 'Delivered')}</span>
+                        <b className="text-xs sm:text-sm font-mono font-bold text-blue-900 block leading-tight break-words tabular-nums">{f(totalKgDelivered)} kg</b>
                       </div>
 
                       <div className="min-w-0 p-2 bg-amber-50/80 border border-amber-200 rounded-xl text-center">
-                        <span className="text-[10px] uppercase font-bold text-amber-800 block truncate">{t('Salio Halisi', 'Net Balance')}</span>
-                        <b className="text-xs sm:text-sm font-mono font-bold text-amber-900 block truncate tabular-nums">
+                        <span className="text-[10px] uppercase font-bold text-amber-800 block leading-tight break-words">{t('Salio Halisi', 'Net Balance')}</span>
+                        <b className="text-xs sm:text-sm font-mono font-bold text-amber-900 block leading-tight break-words tabular-nums">
                           {statement.netBalance < 0 ? `-${tzs(Math.abs(statement.netBalance))}` : tzs(statement.netBalance)}
                         </b>
                       </div>
@@ -1331,16 +1418,16 @@ export default function Fuel({ go }) {
                         setSelectedFisherman(sup)
                         setFishermanTab('crew')
                       }}
-                      className="sm:flex-1 min-h-[42px] px-3 py-2 bg-[#052d56] hover:bg-blue-900 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"
+                      className="sm:flex-1 min-h-[42px] px-3 py-2 bg-[#052d56] hover:bg-blue-900 text-white rounded-xl text-xs font-bold transition flex items-center justify-center text-center leading-tight gap-1.5 shadow-sm"
                     >
-                      <User size={13} /> <span className="truncate">{t('Akaunti & Mabaharia', 'Account & Crew')}</span>
+                      <User size={13} className="shrink-0" /> <span>{t('Akaunti & Mabaharia', 'Account & Crew')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => openIssueModal({ supId: sup.id, boatId: boat?.id || '' })}
-                      className="min-h-[42px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
+                      className="min-h-[42px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center justify-center text-center leading-tight gap-1.5"
                     >
-                      <FuelIcon size={14} /> <span className="truncate">{t('Toa Mafuta', 'Issue Fuel')}</span>
+                      <FuelIcon size={14} className="shrink-0" /> <span>{t('Toa Mafuta', 'Issue Fuel')}</span>
                     </button>
                   </div>
                 </div>
@@ -1387,8 +1474,8 @@ export default function Fuel({ go }) {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="text-[11px] font-mono text-slate-400 block truncate">{tank.location}</span>
-                        <h4 className="text-sm font-bold text-slate-900 m-0 mt-0.5 truncate">{tank.name}</h4>
+                        <span className="text-[11px] font-mono text-slate-400 block leading-tight break-words">{tank.location}</span>
+                        <h4 className="text-sm font-bold text-slate-900 m-0 mt-0.5 leading-snug break-words">{tank.name}</h4>
                       </div>
                       <Badge variant={isPetrol ? 'amber' : 'blue'}>{isPetrol ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}</Badge>
                     </div>
@@ -1427,58 +1514,123 @@ export default function Fuel({ go }) {
             })}
           </div>
 
-          <div className="hidden md:block bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">{t('Stoo ya Mafuta kwa Eneo & Thamani', 'Fuel Stock by Location & Pump Valuation')}</h4>
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Eneo', 'Location')}</th>
-                    <th>{t('Jina la Tanki', 'Tank Name')}</th>
-                    <th>{t('Aina ya Mafuta', 'Fuel Type')}</th>
-                    <th>{t('Stoo (L)', 'Stock (L)')}</th>
-                    <th>{t('Ujazo', 'Capacity')}</th>
-                    <th>{t('Kiwango (%)', 'Level (%)')}</th>
-                    <th>{t('Bei ya Kununua / L', 'Purchase Cost / L')}</th>
-                    <th>{t('Bei ya Kuuzia / L', 'Selling Price / L')}</th>
-                    <th>{t('Hali', 'Status')}</th>
-                    <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tanks.map(tk => {
+          <div className="hidden md:block">
+            <DataTable
+              data={tanks}
+              getRowId={r => r.id}
+              filterTitle={t('Stoo ya Mafuta kwa Eneo & Thamani', 'Fuel Stock by Location & Pump Valuation')}
+              filterSubtitle={t('Chuja matanki kwa eneo, aina ya mafuta au kiwango', 'Filter storage tanks by location, fuel product, or fill status')}
+              searchPlaceholder={t('Tafuta eneo au jina la tanki...', 'Search tank name or location...')}
+              searchAccessor={tk => `${tk.location} ${tk.name} ${tk.fuel}`}
+              filters={[
+                {
+                  key: 'fuel',
+                  label: t('Mafuta', 'Fuel Type'),
+                  allLabel: t('Aina Zote', 'All Fuels'),
+                  accessor: tk => tk.fuel,
+                },
+                {
+                  key: 'status',
+                  label: t('Hali', 'Status'),
+                  allLabel: t('Hali Zote', 'All Status'),
+                  accessor: tk => {
                     const pct = Math.round(((tk.current || 0) / (tk.capacity || 5000)) * 100)
+                    return pct < 20 ? t('Inahitaji Kujazwa', 'Refill Required') : t('Sawa', 'Optimal')
+                  },
+                },
+              ]}
+              columns={[
+                {
+                  id: 'location',
+                  header: t('Eneo', 'Location'),
+                  accessorKey: 'location',
+                  cell: ({ row }) => <span className="font-semibold text-slate-900">{row.original.location}</span>,
+                },
+                {
+                  id: 'name',
+                  header: t('Jina la Tanki', 'Tank Name'),
+                  accessorKey: 'name',
+                },
+                {
+                  id: 'fuel',
+                  header: t('Aina ya Mafuta', 'Fuel Type'),
+                  accessorKey: 'fuel',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.fuel === 'Petrol' ? 'amber' : 'blue'}>
+                      {row.original.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}
+                    </Badge>
+                  ),
+                },
+                {
+                  id: 'current',
+                  header: t('Stoo (L)', 'Stock (L)'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'current',
+                  cell: ({ row }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{f(row.original.current)} L</span>,
+                },
+                {
+                  id: 'capacity',
+                  header: t('Ujazo', 'Capacity'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'capacity',
+                  cell: ({ row }) => <span className="font-mono text-slate-500 tabular-nums">{f(row.original.capacity)} L</span>,
+                },
+                {
+                  id: 'level',
+                  header: t('Kiwango (%)', 'Level (%)'),
+                  accessorFn: tk => Math.round(((tk.current || 0) / (tk.capacity || 5000)) * 100),
+                  cell: ({ getValue }) => {
+                    const pct = getValue()
                     return (
-                      <tr key={tk.id}>
-                        <td className="font-semibold text-slate-900">{tk.location}</td>
-                        <td className="font-medium text-slate-800">{tk.name}</td>
-                        <td><Badge variant={tk.fuel === 'Petrol' ? 'amber' : 'blue'}>{tk.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}</Badge></td>
-                        <td className="font-mono font-bold text-slate-900 tabular-nums">{f(tk.current)} L</td>
-                        <td className="font-mono text-slate-500 tabular-nums">{f(tk.capacity)} L</td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-xs">{pct}%</span>
-                            <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
-                              <div className={`h-full ${pct < 20 ? 'bg-red-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="font-mono text-xs tabular-nums">TZS {f(tk.buyPrice)}</td>
-                        <td className="font-mono font-bold text-blue-900 text-xs tabular-nums">TZS {f(tk.sellPrice)}</td>
-                        <td>
-                          <Badge variant={pct < 20 ? 'red' : 'green'}>
-                            {pct < 20 ? t('Inahitaji Kujazwa', 'Refill Required') : t('Sawa', 'Optimal')}
-                          </Badge>
-                        </td>
-                        <td className="text-right">
-                          <ViewBtn onClick={() => setViewTank({ ...tk, pct })} />
-                        </td>
-                      </tr>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-xs tabular-nums">{pct}%</span>
+                        <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className={`h-full ${pct < 20 ? 'bg-red-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                        </div>
+                      </div>
                     )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  },
+                },
+                {
+                  id: 'buyPrice',
+                  header: t('Bei ya Kununua / L', 'Purchase Cost / L'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'buyPrice',
+                  cell: ({ row }) => <span className="font-mono text-xs tabular-nums">TZS {f(row.original.buyPrice)}</span>,
+                },
+                {
+                  id: 'sellPrice',
+                  header: t('Bei ya Kuuzia / L', 'Selling Price / L'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'sellPrice',
+                  cell: ({ row }) => <span className="font-mono font-bold text-blue-900 text-xs tabular-nums">TZS {f(row.original.sellPrice)}</span>,
+                },
+                {
+                  id: 'status',
+                  header: t('Hali', 'Status'),
+                  accessorFn: tk => Math.round(((tk.current || 0) / (tk.capacity || 5000)) * 100),
+                  cell: ({ getValue }) => {
+                    const pct = getValue()
+                    return (
+                      <Badge variant={pct < 20 ? 'red' : 'green'}>
+                        {pct < 20 ? t('Inahitaji Kujazwa', 'Refill Required') : t('Sawa', 'Optimal')}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const tk = row.original
+                    const pct = Math.round(((tk.current || 0) / (tk.capacity || 5000)) * 100)
+                    return <TableViewBtn onClick={() => setViewTank({ ...tk, pct })} />
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -1506,8 +1658,8 @@ export default function Fuel({ go }) {
             {purchases.map(p => (
               <div key={p.id} className="mobile-card flex items-center justify-between gap-2.5 cursor-pointer" onClick={() => setViewFuelPurchase(p)}>
                 <div className="min-w-0">
-                  <b className="text-sm text-slate-900 block truncate">{p.supName || 'Lake Oil Ltd'}</b>
-                  <span className="text-[11px] font-mono text-blue-800 block truncate">{p.no} · {p.date}</span>
+                  <b className="text-sm text-slate-900 block leading-snug break-words">{p.supName || 'Lake Oil Ltd'}</b>
+                  <span className="text-[11px] font-mono text-blue-800 block leading-snug break-words">{p.no} · {p.date}</span>
                   <span className="text-[11px] text-slate-500">
                     {p.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')} · {f(p.litres)} L
                   </span>
@@ -1522,45 +1674,106 @@ export default function Fuel({ go }) {
             ))}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Manunuzi #', 'Purchase #')}</th>
-                  <th>{t('Tarehe', 'Date')}</th>
-                  <th>{t('Msambazaji wa Mafuta', 'Fuel Supplier')}</th>
-                  <th>{t('Aina ya Mafuta', 'Fuel Type')}</th>
-                  <th>{t('Kiasi (L)', 'Quantity (L)')}</th>
-                  <th>{t('Bei / Lita', 'Purchase Price / L')}</th>
-                  <th>{t('Jumla ya Gharama', 'Total Cost')}</th>
-                  <th>{t('Hali ya Malipo', 'Payment Status')}</th>
-                  <th>{t('Hati ya Kupokelea', 'Delivery Note')}</th>
-                  <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchases.map(p => (
-                  <tr key={p.id}>
-                    <td className="font-mono font-bold text-blue-900">{p.no}</td>
-                    <td>{p.date}</td>
-                    <td className="font-semibold text-slate-900">{p.supName || 'Lake Oil Ltd'}</td>
-                    <td><Badge variant={p.fuel === 'Petrol' ? 'amber' : 'blue'}>{p.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}</Badge></td>
-                    <td className="font-mono font-bold tabular-nums">{f(p.litres)} L</td>
-                    <td className="font-mono text-xs tabular-nums">TZS {f(p.costPerL)}</td>
-                    <td className="font-mono font-bold text-slate-900 tabular-nums">{tzs(p.total)}</td>
-                    <td>
-                      <Badge variant={p.status === 'Paid' ? 'green' : p.status === 'Partial' ? 'amber' : 'blue'}>
-                        {p.status === 'Paid' ? t('Imelipwa', 'Paid') : p.status === 'Partial' ? t('Nusu', 'Partial') : t('Inasubiri', 'Pending')}
-                      </Badge>
-                    </td>
-                    <td className="font-mono text-xs text-blue-800">{p.docRef || 'DN-8891.pdf'}</td>
-                    <td className="text-right">
-                      <ViewBtn onClick={() => setViewFuelPurchase(p)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="hidden md:block">
+            <DataTable
+              data={purchases}
+              getRowId={r => r.id}
+              filterTitle={t('Manunuzi ya Mafuta kwa Jumla', 'Bulk Fuel Deliveries')}
+              filterSubtitle={t('Chuja manunuzi ya mafuta kwa msambazaji, aina au hali ya malipo', 'Search and filter bulk fuel deliveries by supplier, fuel, or payment status')}
+              searchPlaceholder={t('Tafuta manunuzi # au msambazaji...', 'Search purchase # or supplier...')}
+              searchAccessor={p => `${p.no} ${p.supName || 'Lake Oil Ltd'} ${p.fuel} ${p.docRef || ''}`}
+              filters={[
+                {
+                  key: 'fuel',
+                  label: t('Mafuta', 'Fuel'),
+                  allLabel: t('Aina Zote', 'All Fuels'),
+                  accessor: p => p.fuel,
+                },
+                {
+                  key: 'status',
+                  label: t('Malipo', 'Status'),
+                  allLabel: t('Hali Zote', 'All Status'),
+                  accessor: p => p.status,
+                },
+              ]}
+              dateAccessor={p => p.date}
+              dateLabel={t('Tarehe', 'Date')}
+              onRowClick={p => setViewFuelPurchase(p)}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Manunuzi #', 'Purchase #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => <TableCode onClick={() => setViewFuelPurchase(row.original)}>{row.original.no}</TableCode>,
+                },
+                {
+                  id: 'date',
+                  header: t('Tarehe', 'Date'),
+                  accessorKey: 'date',
+                  cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                },
+                {
+                  id: 'supName',
+                  header: t('Msambazaji wa Mafuta', 'Fuel Supplier'),
+                  accessorFn: p => p.supName || 'Lake Oil Ltd',
+                  cell: ({ getValue }) => <span className="font-semibold text-slate-900">{getValue()}</span>,
+                },
+                {
+                  id: 'fuel',
+                  header: t('Aina ya Mafuta', 'Fuel Type'),
+                  accessorKey: 'fuel',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.fuel === 'Petrol' ? 'amber' : 'blue'}>
+                      {row.original.fuel === 'Petrol' ? t('Petroli', 'Petrol') : t('Dizeli', 'Diesel')}
+                    </Badge>
+                  ),
+                },
+                {
+                  id: 'litres',
+                  header: t('Kiasi (L)', 'Quantity (L)'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'litres',
+                  cell: ({ row }) => <span className="font-mono font-bold tabular-nums">{f(row.original.litres)} L</span>,
+                },
+                {
+                  id: 'costPerL',
+                  header: t('Bei / Lita', 'Purchase Price / L'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'costPerL',
+                  cell: ({ row }) => <span className="font-mono text-xs tabular-nums">TZS {f(row.original.costPerL)}</span>,
+                },
+                {
+                  id: 'total',
+                  header: t('Jumla ya Gharama', 'Total Cost'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'total',
+                  cell: ({ row }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{tzs(row.original.total)}</span>,
+                },
+                {
+                  id: 'status',
+                  header: t('Hali ya Malipo', 'Payment Status'),
+                  accessorKey: 'status',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.status === 'Paid' ? 'green' : row.original.status === 'Partial' ? 'amber' : 'blue'}>
+                      {row.original.status === 'Paid' ? t('Imelipwa', 'Paid') : row.original.status === 'Partial' ? t('Nusu', 'Partial') : t('Inasubiri', 'Pending')}
+                    </Badge>
+                  ),
+                },
+                {
+                  id: 'docRef',
+                  header: t('Hati ya Kupokelea', 'Delivery Note'),
+                  accessorFn: p => p.docRef || 'DN-8891.pdf',
+                  cell: ({ getValue }) => <span className="font-mono text-xs text-blue-800">{getValue()}</span>,
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => <TableViewBtn onClick={() => setViewFuelPurchase(row.original)} />,
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -1594,8 +1807,8 @@ export default function Fuel({ go }) {
                   onClick={() => setViewSettlement({ ...item, supName: sup?.name || item.supId })}
                 >
                   <div className="min-w-0">
-                    <b className="text-sm text-slate-900 block truncate">{sup?.name || item.supId}</b>
-                    <span className="text-[11px] font-mono text-blue-800 block truncate">{item.no} · {item.date}</span>
+                    <b className="text-sm text-slate-900 block leading-snug break-words">{sup?.name || item.supId}</b>
+                    <span className="text-[11px] font-mono text-blue-800 block leading-snug break-words">{item.no} · {item.date}</span>
                     <span className="text-[11px] text-rose-600 font-mono">
                       {t('Deni:', 'Deducted:')} -{tzs(item.fuelDeducted || 0)}
                     </span>
@@ -1614,57 +1827,106 @@ export default function Fuel({ go }) {
             )}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Makato #', 'Settlement #')}</th>
-                  <th>{t('Tarehe na Saa', 'Date & Time')}</th>
-                  <th>{t('Mvuvi / Nahodha', 'Fisherman / Captain')}</th>
-                  <th>{t('Thamani ya Samaki', 'Gross Fish Value')}</th>
-                  <th>{t('Deni Lililokatwa', 'Fuel Debt Recovered')}</th>
-                  <th>{t('Malipo Halisi kwa Mvuvi', 'Net Paid to Fisherman')}</th>
-                  <th>{t('Njia ya Malipo', 'Disbursement Method')}</th>
-                  <th>{t('Mzigo Husika', 'Linked Batch')}</th>
-                  <th>{t('Maelezo', 'Notes')}</th>
-                  <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {settlements.map(item => {
-                  const sup = suppliers.find(x => x.id === item.supId)
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                      <td className="font-mono font-bold text-blue-900">{item.no}</td>
-                      <td>
-                        <span className="text-xs text-slate-800 block">{item.date}</span>
-                        <span className="text-[11px] text-slate-400 font-mono">{fmtT(item.at || item.date)}</span>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{sup?.name || item.supId}</b>
-                        <span className="text-[11px] text-slate-500 font-mono">{sup?.no || '-'}</span>
-                      </td>
-                      <td className="font-mono text-slate-800 font-semibold tabular-nums">{tzs(item.fishTotal)}</td>
-                      <td className="font-mono text-red-600 font-bold tabular-nums">-{tzs(item.fuelDeducted || 0)}</td>
-                      <td className="font-mono font-black text-emerald-700 text-sm tabular-nums">{tzs(item.netPayable)}</td>
-                      <td><Badge variant="blue">{item.method}</Badge></td>
-                      <td className="font-mono text-xs text-slate-600">{item.purId || '-'}</td>
-                      <td className="text-xs text-slate-500 max-w-xs truncate">{item.notes}</td>
-                      <td className="text-right">
-                        <ViewBtn onClick={() => setViewSettlement({ ...item, supName: sup?.name || item.supId })} />
-                      </td>
-                    </tr>
-                  )
-                })}
-                {settlements.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="text-center py-8 text-slate-400">
-                      {t('Hakuna makato ya samaki yaliyorekodiwa bado.', 'No catch & fuel cross-settlements recorded yet.')}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="hidden md:block">
+            <DataTable
+              data={settlements}
+              getRowId={r => r.id}
+              filterTitle={t('Makato ya Deni la Mafuta', 'Catch & Fuel Cross-Settlements')}
+              filterSubtitle={t('Chuja makato ya samaki kwa mvuvi, njia ya malipo au tarehe', 'Filter cross-settlement vouchers by fisherman, payout method, or date')}
+              searchPlaceholder={t('Tafuta makato #, mvuvi au mzigo...', 'Search settlement #, fisherman, or batch...')}
+              searchAccessor={item => {
+                const sup = suppliers.find(x => x.id === item.supId)
+                return `${item.no} ${sup?.name || item.supId} ${sup?.no || ''} ${item.purId || ''} ${item.notes || ''}`
+              }}
+              filters={[
+                {
+                  key: 'method',
+                  label: t('Njia', 'Method'),
+                  allLabel: t('Njia Zote', 'All Methods'),
+                  accessor: item => item.method,
+                },
+              ]}
+              dateAccessor={item => item.date}
+              dateLabel={t('Tarehe', 'Date')}
+              emptyText={t('Hakuna makato ya samaki yaliyorekodiwa bado.', 'No catch & fuel cross-settlements recorded yet.')}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Makato #', 'Settlement #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => {
+                    const item = row.original
+                    const sup = suppliers.find(x => x.id === item.supId)
+                    return <TableCode onClick={() => setViewSettlement({ ...item, supName: sup?.name || item.supId })}>{item.no}</TableCode>
+                  },
+                },
+                {
+                  id: 'date',
+                  header: t('Tarehe na Saa', 'Date & Time'),
+                  accessorKey: 'date',
+                  cell: ({ row }) => <TableStack title={row.original.date} sub={fmtT(row.original.at || row.original.date)} mono />,
+                },
+                {
+                  id: 'sup',
+                  header: t('Mvuvi / Nahodha', 'Fisherman / Captain'),
+                  accessorFn: item => suppliers.find(x => x.id === item.supId)?.name || item.supId,
+                  cell: ({ row }) => {
+                    const sup = suppliers.find(x => x.id === row.original.supId)
+                    return <TableStack title={sup?.name || row.original.supId} sub={sup?.no || '-'} />
+                  },
+                },
+                {
+                  id: 'fishTotal',
+                  header: t('Thamani ya Samaki', 'Gross Fish Value'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'fishTotal',
+                  cell: ({ row }) => <span className="font-mono text-slate-800 font-semibold tabular-nums">{tzs(row.original.fishTotal)}</span>,
+                },
+                {
+                  id: 'fuelDeducted',
+                  header: t('Deni Lililokatwa', 'Fuel Debt Recovered'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorFn: item => item.fuelDeducted || 0,
+                  cell: ({ getValue }) => <span className="font-mono text-red-600 font-bold tabular-nums">-{tzs(getValue())}</span>,
+                },
+                {
+                  id: 'netPayable',
+                  header: t('Malipo Halisi kwa Mvuvi', 'Net Paid to Fisherman'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'netPayable',
+                  cell: ({ row }) => <span className="font-mono font-black text-emerald-700 tabular-nums">{tzs(row.original.netPayable)}</span>,
+                },
+                {
+                  id: 'method',
+                  header: t('Njia ya Malipo', 'Disbursement Method'),
+                  accessorKey: 'method',
+                  cell: ({ row }) => <Badge variant="blue">{row.original.method}</Badge>,
+                },
+                {
+                  id: 'purId',
+                  header: t('Mzigo Husika', 'Linked Batch'),
+                  accessorFn: item => item.purId || '-',
+                  cell: ({ getValue }) => <span className="font-mono text-xs text-slate-600">{getValue()}</span>,
+                },
+                {
+                  id: 'notes',
+                  header: t('Maelezo', 'Notes'),
+                  accessorKey: 'notes',
+                  cell: ({ row }) => <span className="text-xs text-slate-500 max-w-xs leading-snug break-words">{row.original.notes}</span>,
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const item = row.original
+                    const sup = suppliers.find(x => x.id === item.supId)
+                    return <TableViewBtn onClick={() => setViewSettlement({ ...item, supName: sup?.name || item.supId })} />
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -1702,7 +1964,7 @@ export default function Fuel({ go }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block truncate">{t('Jumla ya Mafuta Yaliyotolewa', 'Total Fuel Issued')}</span>
+                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block leading-tight break-words">{t('Jumla ya Mafuta Yaliyotolewa', 'Total Fuel Issued')}</span>
                 <b className="text-xl sm:text-2xl font-black font-mono text-slate-900 mt-1 block tabular-nums">{f(totalLitresDispensed)} L</b>
                 <span className="text-[11px] text-emerald-600 font-medium">{issues.length} {t('miamala iliyorekodiwa', 'transactions logged')}</span>
               </div>
@@ -1713,8 +1975,8 @@ export default function Fuel({ go }) {
 
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block truncate">{t('Thamani ya Mauzo ya Mafuta', 'Fuel Sales Value')}</span>
-                <b className="text-xl sm:text-2xl font-black font-mono text-emerald-700 mt-1 block tabular-nums truncate">{tzs(totalFuelRevenue)}</b>
+                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block leading-tight break-words">{t('Thamani ya Mauzo ya Mafuta', 'Fuel Sales Value')}</span>
+                <b className="text-xl sm:text-2xl font-black font-mono text-emerald-700 mt-1 block tabular-nums leading-tight break-words">{tzs(totalFuelRevenue)}</b>
                 <span className="text-[11px] text-slate-500">{t('Jumla ya mapato yaliyotozwa', 'Gross revenue invoiced')}</span>
               </div>
               <div className="p-2.5 bg-emerald-50 text-emerald-800 rounded-xl shrink-0">
@@ -1724,8 +1986,8 @@ export default function Fuel({ go }) {
 
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block truncate">{t('Faida Halisi ya Mafuta', 'Net Fuel Margin')}</span>
-                <b className="text-xl sm:text-2xl font-black font-mono text-amber-700 mt-1 block tabular-nums truncate">{tzs(totalMargin)}</b>
+                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block leading-tight break-words">{t('Faida Halisi ya Mafuta', 'Net Fuel Margin')}</span>
+                <b className="text-xl sm:text-2xl font-black font-mono text-amber-700 mt-1 block tabular-nums leading-tight break-words">{tzs(totalMargin)}</b>
                 <span className="text-[11px] text-amber-600 font-medium">{marginPct}% {t('faida ghafi', 'gross profit margin')}</span>
               </div>
               <div className="p-2.5 bg-amber-50 text-amber-800 rounded-xl shrink-0">
@@ -1952,7 +2214,7 @@ export default function Fuel({ go }) {
                   </div>
                   <div className="min-w-0">
                     <span className="text-[11px] text-emerald-800 font-semibold block uppercase">{t('Jumla ya Gharama', 'Total Amount')}</span>
-                    <b className="text-lg sm:text-xl font-black font-mono text-emerald-950 tabular-nums block truncate">{tzs(issueTotal)}</b>
+                    <b className="text-lg sm:text-xl font-black font-mono text-emerald-950 tabular-nums block leading-tight break-words">{tzs(issueTotal)}</b>
                   </div>
                 </div>
                 <span className="text-xs text-emerald-700 font-medium shrink-0 tabular-nums">
@@ -2392,11 +2654,11 @@ export default function Fuel({ go }) {
                         </div>
                         <div>
                           <span className="text-slate-400 block">{t('Injini', 'Engine')}</span>
-                          <b className="text-slate-800 truncate block">{picked.engine || '—'}</b>
+                          <b className="text-slate-800 leading-snug break-words block">{picked.engine || '—'}</b>
                         </div>
                         <div>
                           <span className="text-slate-400 block">{t('Mwalo', 'Landing Site')}</span>
-                          <b className="text-slate-800 truncate block">{picked.landingSite || '—'}</b>
+                          <b className="text-slate-800 leading-snug break-words block">{picked.landingSite || '—'}</b>
                         </div>
                         <div>
                           <span className="text-slate-400 block">{t('Mabaharia Sasa', 'Current Crew')}</span>
@@ -2617,13 +2879,13 @@ export default function Fuel({ go }) {
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 m-0 truncate">{selectedFisherman.name}</h3>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 m-0 leading-snug break-words">{selectedFisherman.name}</h3>
                       <Badge variant="green">{t('Akaunti Hai', 'Active Account')}</Badge>
                     </div>
-                    <span className="text-xs text-slate-500 font-mono block mt-0.5 truncate">
+                    <span className="text-xs text-slate-500 font-mono block mt-0.5 leading-snug break-words">
                       {selectedFisherman.no || '—'} · {selectedFisherman.phone || '—'}
                     </span>
-                    <span className="text-[11px] text-slate-500 block truncate">{selectedFisherman.site || boat?.landingSite || '—'}</span>
+                    <span className="text-[11px] text-slate-500 block leading-snug break-words">{selectedFisherman.site || boat?.landingSite || '—'}</span>
                   </div>
                 </div>
 
@@ -2655,18 +2917,18 @@ export default function Fuel({ go }) {
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="min-w-0 p-2.5 bg-red-50/80 border border-red-200 rounded-xl text-center">
-                  <span className="text-[10px] uppercase font-bold text-red-700 block truncate">{t('Deni la Mafuta', 'Fuel Debt')}</span>
-                  <b className="text-xs sm:text-base font-mono font-bold text-red-700 block truncate tabular-nums">{tzs(statement.fuelDebt)}</b>
+                  <span className="text-[10px] uppercase font-bold text-red-700 block leading-tight break-words">{t('Deni la Mafuta', 'Fuel Debt')}</span>
+                  <b className="text-xs sm:text-base font-mono font-bold text-red-700 block leading-tight break-words tabular-nums">{tzs(statement.fuelDebt)}</b>
                 </div>
 
                 <div className="min-w-0 p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl text-center">
-                  <span className="text-[10px] uppercase font-bold text-blue-700 block truncate">{t('Samaki (kg)', 'Delivered')}</span>
-                  <b className="text-xs sm:text-base font-mono font-bold text-blue-900 block truncate tabular-nums">{f(totalKgDelivered)} kg</b>
+                  <span className="text-[10px] uppercase font-bold text-blue-700 block leading-tight break-words">{t('Samaki (kg)', 'Delivered')}</span>
+                  <b className="text-xs sm:text-base font-mono font-bold text-blue-900 block leading-tight break-words tabular-nums">{f(totalKgDelivered)} kg</b>
                 </div>
 
                 <div className="min-w-0 p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl text-center">
-                  <span className="text-[10px] uppercase font-bold text-amber-800 block truncate">{t('Salio Halisi', 'Net Position')}</span>
-                  <b className="text-xs sm:text-base font-mono font-bold text-amber-900 block truncate tabular-nums">
+                  <span className="text-[10px] uppercase font-bold text-amber-800 block leading-tight break-words">{t('Salio Halisi', 'Net Position')}</span>
+                  <b className="text-xs sm:text-base font-mono font-bold text-amber-900 block leading-tight break-words tabular-nums">
                     {statement.netBalance < 0 ? `-${tzs(Math.abs(statement.netBalance))}` : tzs(statement.netBalance)}
                   </b>
                 </div>
@@ -2723,12 +2985,12 @@ export default function Fuel({ go }) {
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <b className="text-xs text-slate-900 truncate">{c.name}</b>
+                              <b className="text-xs text-slate-900 leading-snug break-words">{c.name}</b>
                               <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 text-slate-700 font-semibold">
                                 {c.role}
                               </span>
                             </div>
-                            <span className="text-[11px] text-slate-500 font-mono block mt-0.5 truncate">
+                            <span className="text-[11px] text-slate-500 font-mono block mt-0.5 leading-snug break-words">
                               {c.phone || '-'} · NIDA: {c.nida || t('Imethibitishwa', 'Verified')}
                             </span>
                           </div>
@@ -2776,43 +3038,75 @@ export default function Fuel({ go }) {
                       </div>
                     ))}
                   </div>
-                  <div className="hidden md:block data-table-wrap max-h-56">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>{t('Tarehe', 'Date')}</th>
-                          <th>{t('Maelezo', 'Description')}</th>
-                          <th>{t('Deni (TZS)', 'Debit (TZS)')}</th>
-                          <th>{t('Malipo (TZS)', 'Credit (TZS)')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supIssues.map(it => (
-                          <tr key={it.id}>
-                            <td className="font-mono text-xs">{it.date}</td>
-                            <td>{t('Mafuta', 'Fuel Issue')} ({it.litres} L {it.fuel})</td>
-                            <td className="font-mono text-red-600 font-bold tabular-nums">{tzs(it.total)}</td>
-                            <td className="font-mono text-slate-400">-</td>
-                          </tr>
-                        ))}
-                        {(s.fuelPayments || []).filter(p => p.supId === selectedFisherman.id).map(p => (
-                          <tr key={p.id}>
-                            <td className="font-mono text-xs">{p.date}</td>
-                            <td>{t('Malipo ya Taslimu', 'Cash Payment')} ({p.m})</td>
-                            <td className="font-mono text-slate-400">-</td>
-                            <td className="font-mono text-emerald-700 font-bold tabular-nums">{tzs(p.amt)}</td>
-                          </tr>
-                        ))}
-                        {supSettlements.map(st => (
-                          <tr key={st.id}>
-                            <td className="font-mono text-xs">{st.date}</td>
-                            <td>{t('Makato ya Samaki', 'Catch Settlement Deduction')} ({st.no})</td>
-                            <td className="font-mono text-slate-400">-</td>
-                            <td className="font-mono text-emerald-700 font-bold tabular-nums">{tzs(st.fuelDeducted)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="hidden md:block">
+                    <DataTable
+                      data={[
+                        ...supIssues.map(it => ({
+                          id: `fi-${it.id}`,
+                          date: it.date,
+                          desc: `${t('Mafuta', 'Fuel Issue')} (${it.litres} L ${it.fuel})`,
+                          debit: it.total,
+                          credit: 0,
+                        })),
+                        ...(s.fuelPayments || [])
+                          .filter(p => p.supId === selectedFisherman.id)
+                          .map(p => ({
+                            id: `fp-${p.id}`,
+                            date: p.date,
+                            desc: `${t('Malipo ya Taslimu', 'Cash Payment')} (${p.m})`,
+                            debit: 0,
+                            credit: p.amt,
+                          })),
+                        ...supSettlements.map(st => ({
+                          id: `st-${st.id}`,
+                          date: st.date,
+                          desc: `${t('Makato ya Samaki', 'Catch Settlement Deduction')} (${st.no})`,
+                          debit: 0,
+                          credit: st.fuelDeducted || 0,
+                        })),
+                      ]}
+                      getRowId={r => r.id}
+                      showFilters={false}
+                      compact
+                      pageSize={5}
+                      columns={[
+                        {
+                          id: 'date',
+                          header: t('Tarehe', 'Date'),
+                          accessorKey: 'date',
+                          cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                        },
+                        {
+                          id: 'desc',
+                          header: t('Maelezo', 'Description'),
+                          accessorKey: 'desc',
+                        },
+                        {
+                          id: 'debit',
+                          header: t('Deni (TZS)', 'Debit (TZS)'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'debit',
+                          cell: ({ row }) =>
+                            row.original.debit > 0 ? (
+                              <span className="font-mono text-red-600 font-bold tabular-nums">{tzs(row.original.debit)}</span>
+                            ) : (
+                              <span className="font-mono text-slate-400">-</span>
+                            ),
+                        },
+                        {
+                          id: 'credit',
+                          header: t('Malipo (TZS)', 'Credit (TZS)'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'credit',
+                          cell: ({ row }) =>
+                            row.original.credit > 0 ? (
+                              <span className="font-mono text-emerald-700 font-bold tabular-nums">{tzs(row.original.credit)}</span>
+                            ) : (
+                              <span className="font-mono text-slate-400">-</span>
+                            ),
+                        },
+                      ]}
+                    />
                   </div>
                 </>
               )}
@@ -2833,31 +3127,55 @@ export default function Fuel({ go }) {
                       </div>
                     ))}
                   </div>
-                  <div className="hidden md:block data-table-wrap max-h-56">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>{t('Risiti #', 'Receipt #')}</th>
-                          <th>{t('Tarehe', 'Date')}</th>
-                          <th>{t('Lita', 'Litres')}</th>
-                          <th>{t('Jumla', 'Total')}</th>
-                          <th>{t('Imelipwa', 'Paid')}</th>
-                          <th>{t('Utaratibu', 'Arrangement')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supIssues.map(it => (
-                          <tr key={it.id}>
-                            <td className="font-mono font-bold text-blue-900">{it.no}</td>
-                            <td>{it.date}</td>
-                            <td className="font-mono tabular-nums">{it.litres} L</td>
-                            <td className="font-mono font-bold tabular-nums">{tzs(it.total)}</td>
-                            <td className="font-mono text-emerald-700 tabular-nums">{tzs(it.paid)}</td>
-                            <td><Badge variant="blue">{it.arrangement}</Badge></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="hidden md:block">
+                    <DataTable
+                      data={supIssues}
+                      getRowId={r => r.id}
+                      showFilters={false}
+                      compact
+                      pageSize={5}
+                      columns={[
+                        {
+                          id: 'no',
+                          header: t('Risiti #', 'Receipt #'),
+                          accessorKey: 'no',
+                          cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                        },
+                        {
+                          id: 'date',
+                          header: t('Tarehe', 'Date'),
+                          accessorKey: 'date',
+                          cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                        },
+                        {
+                          id: 'litres',
+                          header: t('Lita', 'Litres'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'litres',
+                          cell: ({ row }) => <span className="font-mono tabular-nums">{row.original.litres} L</span>,
+                        },
+                        {
+                          id: 'total',
+                          header: t('Jumla', 'Total'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'total',
+                          cell: ({ row }) => <span className="font-mono font-bold tabular-nums">{tzs(row.original.total)}</span>,
+                        },
+                        {
+                          id: 'paid',
+                          header: t('Imelipwa', 'Paid'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'paid',
+                          cell: ({ row }) => <span className="font-mono text-emerald-700 tabular-nums">{tzs(row.original.paid)}</span>,
+                        },
+                        {
+                          id: 'arrangement',
+                          header: t('Utaratibu', 'Arrangement'),
+                          accessorKey: 'arrangement',
+                          cell: ({ row }) => <Badge variant="blue">{row.original.arrangement}</Badge>,
+                        },
+                      ]}
+                    />
                   </div>
                 </>
               )}
@@ -2875,29 +3193,47 @@ export default function Fuel({ go }) {
                       </div>
                     ))}
                   </div>
-                  <div className="hidden md:block data-table-wrap max-h-56">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>{t('Mzigo #', 'Batch #')}</th>
-                          <th>{t('Tarehe', 'Date')}</th>
-                          <th>{t('Aina ya Samaki', 'Species')}</th>
-                          <th>{t('Uzito', 'Weight')}</th>
-                          <th>{t('Thamani', 'Purchase Value')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supBatches.map(b => (
-                          <tr key={b.id}>
-                            <td className="font-mono font-bold text-blue-900">{b.no}</td>
-                            <td>{b.date}</td>
-                            <td>{spLabel(b.sp)}</td>
-                            <td className="font-mono font-bold tabular-nums">{f(b.kg)} kg</td>
-                            <td className="font-mono text-slate-900 font-bold tabular-nums">{tzs(b.kg * b.price)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="hidden md:block">
+                    <DataTable
+                      data={supBatches}
+                      getRowId={r => r.id}
+                      showFilters={false}
+                      compact
+                      pageSize={5}
+                      columns={[
+                        {
+                          id: 'no',
+                          header: t('Mzigo #', 'Batch #'),
+                          accessorKey: 'no',
+                          cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                        },
+                        {
+                          id: 'date',
+                          header: t('Tarehe', 'Date'),
+                          accessorKey: 'date',
+                          cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                        },
+                        {
+                          id: 'species',
+                          header: t('Aina ya Samaki', 'Species'),
+                          accessorFn: b => spLabel(b.sp),
+                        },
+                        {
+                          id: 'kg',
+                          header: t('Uzito', 'Weight'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'kg',
+                          cell: ({ row }) => <span className="font-mono font-bold tabular-nums">{f(row.original.kg)} kg</span>,
+                        },
+                        {
+                          id: 'value',
+                          header: t('Thamani', 'Purchase Value'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorFn: b => b.kg * b.price,
+                          cell: ({ getValue }) => <span className="font-mono text-slate-900 font-bold tabular-nums">{tzs(getValue())}</span>,
+                        },
+                      ]}
+                    />
                   </div>
                 </>
               )}
@@ -2920,38 +3256,56 @@ export default function Fuel({ go }) {
                       </div>
                     )}
                   </div>
-                  <div className="hidden md:block data-table-wrap max-h-56">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>{t('Makato #', 'Settlement #')}</th>
-                          <th>{t('Tarehe', 'Date')}</th>
-                          <th>{t('Thamani ya Samaki', 'Fish Value')}</th>
-                          <th>{t('Mafuta Yaliyokatwa', 'Fuel Deducted')}</th>
-                          <th>{t('Malipo Halisi', 'Net Paid')}</th>
-                          <th>{t('Njia', 'Method')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supSettlements.map(st => (
-                          <tr key={st.id}>
-                            <td className="font-mono font-bold text-blue-900">{st.no}</td>
-                            <td>{st.date}</td>
-                            <td className="font-mono tabular-nums">{tzs(st.fishTotal)}</td>
-                            <td className="font-mono text-red-600 font-bold tabular-nums">-{tzs(st.fuelDeducted)}</td>
-                            <td className="font-mono text-emerald-700 font-bold tabular-nums">{tzs(st.netPayable)}</td>
-                            <td><Badge variant="blue">{st.method}</Badge></td>
-                          </tr>
-                        ))}
-                        {supSettlements.length === 0 && (
-                          <tr>
-                            <td colSpan={6} className="text-center py-4 text-slate-400">
-                              {t('Hakuna makato ya samaki yaliyorekodiwa bado.', 'No cross-settlement vouchers recorded for this fisherman yet.')}
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+                  <div className="hidden md:block">
+                    <DataTable
+                      data={supSettlements}
+                      getRowId={r => r.id}
+                      showFilters={false}
+                      compact
+                      pageSize={5}
+                      emptyText={t('Hakuna makato ya samaki yaliyorekodiwa bado.', 'No cross-settlement vouchers recorded for this fisherman yet.')}
+                      columns={[
+                        {
+                          id: 'no',
+                          header: t('Makato #', 'Settlement #'),
+                          accessorKey: 'no',
+                          cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                        },
+                        {
+                          id: 'date',
+                          header: t('Tarehe', 'Date'),
+                          accessorKey: 'date',
+                          cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                        },
+                        {
+                          id: 'fishTotal',
+                          header: t('Thamani ya Samaki', 'Fish Value'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'fishTotal',
+                          cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.fishTotal)}</span>,
+                        },
+                        {
+                          id: 'fuelDeducted',
+                          header: t('Mafuta Yaliyokatwa', 'Fuel Deducted'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'fuelDeducted',
+                          cell: ({ row }) => <span className="font-mono text-red-600 font-bold tabular-nums">-{tzs(row.original.fuelDeducted)}</span>,
+                        },
+                        {
+                          id: 'netPayable',
+                          header: t('Malipo Halisi', 'Net Paid'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'netPayable',
+                          cell: ({ row }) => <span className="font-mono text-emerald-700 font-bold tabular-nums">{tzs(row.original.netPayable)}</span>,
+                        },
+                        {
+                          id: 'method',
+                          header: t('Njia', 'Method'),
+                          accessorKey: 'method',
+                          cell: ({ row }) => <Badge variant="blue">{row.original.method}</Badge>,
+                        },
+                      ]}
+                    />
                   </div>
                 </>
               )}
@@ -3161,7 +3515,7 @@ export default function Fuel({ go }) {
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="text-[11px] text-emerald-800 font-semibold block uppercase">{t('Jumla ya Gharama', 'Total Cost')}</span>
-                <b className="text-lg font-black font-mono text-emerald-950 tabular-nums block truncate">
+                <b className="text-lg font-black font-mono text-emerald-950 tabular-nums block leading-tight break-words">
                   {tzs((+purchaseForm.litres || 0) * (+purchaseForm.costPerL || 0))}
                 </b>
               </div>
@@ -3175,7 +3529,7 @@ export default function Fuel({ go }) {
                     key={st}
                     type="button"
                     onClick={() => setPurchaseForm({ ...purchaseForm, status: st })}
-                    className={`min-h-[40px] px-1.5 py-1.5 rounded-lg border text-center text-[11px] sm:text-xs font-bold truncate transition ${
+                    className={`min-h-[40px] px-1.5 py-1.5 rounded-lg border text-center text-[11px] sm:text-xs font-bold leading-tight break-words transition ${
                       purchaseForm.status === st ? 'bg-[#052d56] text-white border-[#052d56]' : 'bg-white text-slate-700 border-slate-200'
                     }`}
                   >
@@ -3371,42 +3725,85 @@ export default function Fuel({ go }) {
               </div>
             </div>
 
-            <div className="hidden md:block data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Bidhaa', 'Product')}</th>
-                    <th>{t('Bei ya Kununua / L', 'Supplier Cost / L')}</th>
-                    <th>{t('Bei ya Pampu / L', 'Pump Sell / L')}</th>
-                    <th>{t('Faida / L', 'Spread / L')}</th>
-                    <th>{t('Lita Zilizotolewa', 'Litres Issued')}</th>
-                    <th>{t('Faida Ghafi', 'Gross Profit')}</th>
+            <div className="hidden md:block">
+              <DataTable
+                data={[
+                  {
+                    id: 'petrol',
+                    label: t('Petroli', 'Petrol'),
+                    variant: 'amber',
+                    buy: petrolBuyPrice,
+                    sell: petrolSellPrice,
+                    spread: petrolSpread,
+                    litres: petrolLitresIssued,
+                    margin: petrolMargin,
+                  },
+                  {
+                    id: 'diesel',
+                    label: t('Dizeli', 'Diesel'),
+                    variant: 'blue',
+                    buy: dieselBuyPrice,
+                    sell: dieselSellPrice,
+                    spread: dieselSpread,
+                    litres: dieselLitresIssued,
+                    margin: dieselMargin,
+                  },
+                ]}
+                getRowId={r => r.id}
+                showFilters={false}
+                compact
+                columns={[
+                  {
+                    id: 'product',
+                    header: t('Bidhaa', 'Product'),
+                    accessorKey: 'label',
+                    cell: ({ row }) => <Badge variant={row.original.variant}>{row.original.label}</Badge>,
+                  },
+                  {
+                    id: 'buy',
+                    header: t('Bei ya Kununua / L', 'Supplier Cost / L'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorKey: 'buy',
+                    cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.buy)}</span>,
+                  },
+                  {
+                    id: 'sell',
+                    header: t('Bei ya Pampu / L', 'Pump Sell / L'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorKey: 'sell',
+                    cell: ({ row }) => <span className="font-mono font-bold text-blue-900 tabular-nums">{tzs(row.original.sell)}</span>,
+                  },
+                  {
+                    id: 'spread',
+                    header: t('Faida / L', 'Spread / L'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorKey: 'spread',
+                    cell: ({ row }) => <span className="font-mono text-emerald-700 font-bold tabular-nums">+{tzs(row.original.spread)}</span>,
+                  },
+                  {
+                    id: 'litres',
+                    header: t('Lita Zilizotolewa', 'Litres Issued'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorKey: 'litres',
+                    cell: ({ row }) => <span className="font-mono tabular-nums">{f(row.original.litres)} L</span>,
+                  },
+                  {
+                    id: 'margin',
+                    header: t('Faida Ghafi', 'Gross Profit'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorKey: 'margin',
+                    cell: ({ row }) => <span className="font-mono font-bold text-emerald-800 tabular-nums">{tzs(row.original.margin)}</span>,
+                  },
+                ]}
+                footer={
+                  <tr className="bg-slate-50 font-bold border-t border-slate-200">
+                    <td />
+                    <td colSpan={4} className="py-2.5 px-3 text-slate-900">{t('Jumla ya Faida Halisi', 'Total Net Profit Contribution')}</td>
+                    <td className="font-mono tabular-nums text-right py-2.5 px-3">{f(totalLitresDispensed)} L</td>
+                    <td className="font-mono text-emerald-800 text-sm tabular-nums text-right py-2.5 px-3">{tzs(totalMargin)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><Badge variant="amber">{t('Petroli', 'Petrol')}</Badge></td>
-                    <td className="font-mono tabular-nums">{tzs(petrolBuyPrice)}</td>
-                    <td className="font-mono font-bold text-blue-900 tabular-nums">{tzs(petrolSellPrice)}</td>
-                    <td className="font-mono text-emerald-700 font-bold tabular-nums">+{tzs(petrolSpread)}</td>
-                    <td className="font-mono tabular-nums">{f(petrolLitresIssued)} L</td>
-                    <td className="font-mono font-bold text-emerald-800 tabular-nums">{tzs(petrolMargin)}</td>
-                  </tr>
-                  <tr>
-                    <td><Badge variant="blue">{t('Dizeli', 'Diesel')}</Badge></td>
-                    <td className="font-mono tabular-nums">{tzs(dieselBuyPrice)}</td>
-                    <td className="font-mono font-bold text-blue-900 tabular-nums">{tzs(dieselSellPrice)}</td>
-                    <td className="font-mono text-emerald-700 font-bold tabular-nums">+{tzs(dieselSpread)}</td>
-                    <td className="font-mono tabular-nums">{f(dieselLitresIssued)} L</td>
-                    <td className="font-mono font-bold text-emerald-800 tabular-nums">{tzs(dieselMargin)}</td>
-                  </tr>
-                  <tr className="bg-slate-50 font-bold">
-                    <td colSpan={4}>{t('Jumla ya Faida Halisi', 'Total Net Profit Contribution')}</td>
-                    <td className="font-mono tabular-nums">{f(totalLitresDispensed)} L</td>
-                    <td className="font-mono text-emerald-800 text-sm tabular-nums">{tzs(totalMargin)}</td>
-                  </tr>
-                </tbody>
-              </table>
+                }
+              />
             </div>
 
             <div className="flex justify-end pt-2 border-t border-slate-100">

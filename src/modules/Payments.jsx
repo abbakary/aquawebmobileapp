@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useS, supBal, supAccountStatement, supPurchaseStatus } from '../store'
 import { Modal, Field, Badge, ReceiptModal, DetailModal, ViewBtn, f, tzs, fmtT } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Payments() {
   const { s, a, t } = useS()
@@ -128,7 +129,7 @@ export default function Payments() {
             <h3 className="text-sm font-bold text-slate-900 m-0">{t('Salio la Akaunti za Wavuvi', 'Fishermen Account Balances')}</h3>
             <p className="text-xs text-slate-500 m-0">{t('Madeni ya sasa kutoka kwenye risiti za samaki', 'Active balances from fish delivery receipts')}</p>
           </div>
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-64 md:hidden">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -154,8 +155,8 @@ export default function Payments() {
                       {y.name.slice(0, 1).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <b className="text-sm text-slate-900 block truncate">{y.name}</b>
-                      <span className="text-[11px] text-slate-500 block truncate">{y.site} · {y.phone}</span>
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{y.name}</b>
+                      <span className="text-[11px] text-slate-500 block leading-snug break-words">{y.site} · {y.phone}</span>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -191,70 +192,124 @@ export default function Payments() {
           })}
         </div>
 
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Mvuvi / Mzabuni', 'Fisherman / Supplier')}</th>
-                <th>{t('Kundi', 'Category')}</th>
-                <th>{t('Mwalo', 'Landing Station')}</th>
-                <th>{t('Namba ya Simu', 'Phone Number')}</th>
-                <th>{t('Deni Analodai', 'Outstanding Debt')}</th>
-                <th className="text-right">{t('Kitendo', 'Action')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {suppliers.map(y => {
-                const bal = supBal(s, y.id)
-                const rows = supPurchaseStatus(s, y.id)
-                const nUnpaid = rows.filter(r => r.status === 'unpaid').length
-                const nPartial = rows.filter(r => r.status === 'partial').length
-                return (
-                  <tr key={y.id}>
-                    <td>
-                      <b className="text-slate-900 block">{y.name}</b>
-                      <small className="text-slate-400 font-mono">{y.no || y.id}</small>
-                    </td>
-                    <td>
-                      <Badge variant={y.cat === 'BMU Fishing Group' ? 'blue' : 'neutral'}>
-                        {y.cat}
-                      </Badge>
-                    </td>
-                    <td>{y.site}</td>
-                    <td className="font-mono text-xs">{y.phone}</td>
-                    <td>
-                      <b className={`font-mono text-sm ${bal > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                        {tzs(bal)}
-                      </b>
-                      <small className="block text-[10px] text-slate-500">
-                        {rows.length} {t('manunuzi', 'purchases')}
-                        {nUnpaid > 0 && ` · ${nUnpaid} ${t('hayajalipwa', 'unpaid')}`}
-                        {nPartial > 0 && ` · ${nPartial} ${t('kiasi', 'partial')}`}
-                      </small>
-                    </td>
-                    <td className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <ViewBtn onClick={() => setViewSupBal(y)} />
-                        {bal > 0 ? (
-                          <button
-                            onClick={() => {
-                              setPayTarget(y)
-                              setAmt(String(bal))
-                            }}
-                            className="btn-primary text-xs py-1 px-3 bg-emerald-600 hover:bg-emerald-700"
-                          >
-                            {t('Lipa Deni', 'Disburse Payment')}
-                          </button>
-                        ) : (
-                          <span className="text-xs text-emerald-700 font-semibold">{t('Amelipwa', 'Settled')}</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={s.suppliers}
+            filterTitle={t('Vichujio vya Salio', 'Filters')}
+            filterSubtitle={t('Tafuta na uchuje akaunti za wavuvi na madeni yao', 'Search and filter fisherman accounts and balances')}
+            searchPlaceholder={t('Tafuta jina la mvuvi, namba au mwalo...', 'Search fisherman, ID or landing site...')}
+            searchAccessor={y => `${y.name} ${y.no || y.id} ${y.site || ''} ${y.phone || ''}`}
+            filters={[
+              {
+                key: 'site',
+                label: t('Mialo Yote', 'All Landing Sites'),
+                accessor: y => y.site || '',
+                options: Array.from(new Set(s.suppliers.map(y => y.site).filter(Boolean))).map(st => ({ value: st, label: st })),
+              },
+            ]}
+            toggle={{
+              label: t('Wenye madeni pekee', 'Outstanding debt only'),
+              predicate: y => supBal(s, y.id) > 0,
+            }}
+            onRowClick={y => setViewSupBal(y)}
+            columns={[
+              {
+                id: 'code',
+                header: t('Namba #', 'Account #'),
+                accessorFn: y => y.no || y.id,
+                cell: ({ row }) => (
+                  <TableCode onClick={() => setViewSupBal(row.original)}>
+                    {row.original.no || row.original.id}
+                  </TableCode>
+                ),
+              },
+              {
+                id: 'name',
+                header: t('Mvuvi / Mzabuni', 'Fisherman / Supplier'),
+                accessorKey: 'name',
+                cell: ({ row }) => (
+                  <TableStack title={row.original.name} sub={row.original.phone} />
+                ),
+              },
+              {
+                id: 'cat',
+                header: t('Kundi', 'Category'),
+                accessorKey: 'cat',
+                cell: ({ row }) => (
+                  <Badge variant={row.original.cat === 'BMU Fishing Group' ? 'blue' : 'neutral'}>
+                    {row.original.cat}
+                  </Badge>
+                ),
+              },
+              {
+                id: 'site',
+                header: t('Mwalo', 'Landing Station'),
+                accessorKey: 'site',
+              },
+              {
+                id: 'debt',
+                header: t('Deni Analodai', 'Outstanding Debt'),
+                accessorFn: y => supBal(s, y.id),
+                cell: ({ row }) => {
+                  const y = row.original
+                  const bal = supBal(s, y.id)
+                  const rows = supPurchaseStatus(s, y.id)
+                  const nUnpaid = rows.filter(r => r.status === 'unpaid').length
+                  const nPartial = rows.filter(r => r.status === 'partial').length
+                  return (
+                    <TableStack
+                      mono
+                      title={
+                        <span className={bal > 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold'}>
+                          {tzs(bal)}
+                        </span>
+                      }
+                      sub={`${rows.length} ${t('manunuzi', 'purchases')}${nUnpaid > 0 ? ` · ${nUnpaid} ${t('bado', 'unpaid')}` : ''}${nPartial > 0 ? ` · ${nPartial} ${t('kiasi', 'partial')}` : ''}`}
+                    />
+                  )
+                },
+              },
+              {
+                id: 'status',
+                header: t('Hali', 'Status'),
+                accessorFn: y => (supBal(s, y.id) > 0 ? 'due' : 'settled'),
+                cell: ({ row }) => {
+                  const bal = supBal(s, row.original.id)
+                  return (
+                    <Badge variant={bal > 0 ? 'amber' : 'green'}>
+                      {bal > 0 ? t('Anadai Malipo', 'Payment Due') : t('Amelipwa', 'Settled')}
+                    </Badge>
+                  )
+                },
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => {
+                  const y = row.original
+                  const bal = supBal(s, y.id)
+                  return (
+                    <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                      <TableViewBtn onClick={() => setViewSupBal(y)} />
+                      {bal > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPayTarget(y)
+                            setAmt(String(bal))
+                          }}
+                          className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
+                        >
+                          {t('Lipa Deni', 'Disburse')}
+                        </button>
+                      )}
+                    </div>
+                  )
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -277,7 +332,7 @@ export default function Payments() {
                 onClick={() => setViewPay({ ...p, ref: refCode, supName: supObj?.name || 'Fisherman' })}
               >
                 <div className="min-w-0">
-                  <b className="text-sm text-slate-900 block truncate">{supObj?.name || 'Fisherman'}</b>
+                  <b className="text-sm text-slate-900 block leading-snug break-words">{supObj?.name || 'Fisherman'}</b>
                   <span className="text-[11px] font-mono text-blue-700 block">{refCode} · {p.date}</span>
                   <span className="text-[11px] text-slate-500">{p.m}</span>
                 </div>
@@ -290,51 +345,91 @@ export default function Payments() {
           })}
         </div>
 
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Risiti #', 'Voucher #')}</th>
-                <th>{t('Mpokeaji', 'Recipient')}</th>
-                <th>{t('Njia', 'Channel')}</th>
-                <th>{t('Kiasi (TZS)', 'Amount (TZS)')}</th>
-                <th>{t('Tarehe', 'Date')}</th>
-                <th>{t('Hali', 'Status')}</th>
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...s.pays].reverse().slice(0, 10).map((p, idx) => {
-                const supObj = s.suppliers.find(y => y.id === p.sup)
-                return (
-                  <tr key={p.id || idx}>
-                    <td>
-                      <span className="font-mono text-blue-700 font-semibold">{p.ref || `PAY-00${idx + 1}`}</span>
-                    </td>
-                    <td>
-                      <b className="text-slate-900">{supObj?.name || 'Fisherman'}</b>
-                      {p.pur && <small className="block font-mono text-[10px] text-blue-700">{p.pur}</small>}
-                    </td>
-                    <td>
-                      <span className="text-slate-700">{p.m}</span>
-                    </td>
-                    <td>
-                      <b className="font-mono text-emerald-700">{tzs(p.amt)}</b>
-                    </td>
-                    <td>
-                      <span className="font-mono text-xs text-slate-500">{p.date}</span>
-                    </td>
-                    <td>
-                      <Badge variant="green">{t('Imelipwa', 'Disbursed')}</Badge>
-                    </td>
-                    <td className="text-right">
-                      <ViewBtn onClick={() => setViewPay({ ...p, ref: p.ref || `PAY-00${idx + 1}`, supName: supObj?.name || 'Fisherman' })} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={[...s.pays].reverse().map((p, idx) => ({ ...p, _refCode: p.ref || `PAY-00${idx + 1}` }))}
+            filterTitle={t('Vichujio vya Risiti za Malipo', 'Filters')}
+            filterSubtitle={t('Tafuta na uchuje risiti za malipo kwa mpokeaji au njia', 'Search and filter payment vouchers by recipient or channel')}
+            searchPlaceholder={t('Tafuta risiti, jina la mpokeaji au njia...', 'Search voucher #, recipient or channel...')}
+            searchAccessor={p => {
+              const supObj = s.suppliers.find(y => y.id === p.sup)
+              return `${p._refCode} ${supObj?.name || ''} ${p.m || ''} ${p.pur || ''}`
+            }}
+            filters={[
+              {
+                key: 'm',
+                label: t('Njia Zote', 'All Channels'),
+                options: Array.from(new Set(s.pays.map(p => p.m).filter(Boolean))).map(m => ({ value: m, label: m })),
+              },
+            ]}
+            dateAccessor={p => p.date}
+            dateLabel={t('Tarehe ya malipo', 'Payment date')}
+            onRowClick={p => {
+              const supObj = s.suppliers.find(y => y.id === p.sup)
+              setViewPay({ ...p, ref: p._refCode, supName: supObj?.name || 'Fisherman' })
+            }}
+            columns={[
+              {
+                id: 'ref',
+                header: t('Risiti #', 'Voucher #'),
+                accessorKey: '_refCode',
+                cell: ({ row }) => {
+                  const p = row.original
+                  const supObj = s.suppliers.find(y => y.id === p.sup)
+                  return (
+                    <TableCode onClick={() => setViewPay({ ...p, ref: p._refCode, supName: supObj?.name || 'Fisherman' })}>
+                      {p._refCode}
+                    </TableCode>
+                  )
+                },
+              },
+              {
+                id: 'recipient',
+                header: t('Mpokeaji', 'Recipient'),
+                accessorFn: p => s.suppliers.find(y => y.id === p.sup)?.name || 'Fisherman',
+                cell: ({ row }) => {
+                  const p = row.original
+                  const supObj = s.suppliers.find(y => y.id === p.sup)
+                  return <TableStack title={supObj?.name || 'Fisherman'} sub={p.pur || null} />
+                },
+              },
+              {
+                id: 'channel',
+                header: t('Njia ya Malipo', 'Channel'),
+                accessorKey: 'm',
+              },
+              {
+                id: 'amount',
+                header: t('Kiasi (TZS)', 'Amount (TZS)'),
+                accessorKey: 'amt',
+                cell: ({ row }) => <span className="font-mono font-bold text-emerald-700 tabular-nums">{tzs(row.original.amt)}</span>,
+              },
+              {
+                id: 'date',
+                header: t('Tarehe', 'Date'),
+                accessorKey: 'date',
+                cell: ({ row }) => <span className="font-mono text-xs text-slate-500">{row.original.date}</span>,
+              },
+              {
+                id: 'status',
+                header: t('Hali', 'Status'),
+                accessorFn: () => 'disbursed',
+                cell: () => <Badge variant="green">{t('Imelipwa', 'Disbursed')}</Badge>,
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => {
+                  const p = row.original
+                  const supObj = s.suppliers.find(y => y.id === p.sup)
+                  return (
+                    <TableViewBtn onClick={() => setViewPay({ ...p, ref: p._refCode, supName: supObj?.name || 'Fisherman' })} />
+                  )
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 

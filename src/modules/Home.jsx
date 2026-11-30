@@ -44,7 +44,8 @@ import {
   getLatestBoatLocation,
   getLocationFreshness,
 } from '../store'
-import { f, tzs, fmtT, atOf, FishPhoto, Badge, DetailModal, ViewBtn } from '../ui'
+import { f, tzs, fmtT, atOf, FishPhoto, Badge, DetailModal } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 import FleetMap from '../components/FleetMap'
 import { SafetyIncidentModal, AssistanceDispatchModal } from '../components/SharedForms'
 
@@ -56,7 +57,7 @@ const SPECIES_COLORS = {
 }
 
 export default function Home({ go }) {
-  const { s, T, B, t, spLabel } = useS()
+  const { s, T, B, t, spLabel, gradeLabel } = useS()
   const role = s.role
   const can = k => !ROLES[role] || ROLES[role].includes(k)
 
@@ -217,10 +218,10 @@ export default function Home({ go }) {
         <div className="mobile-card p-3.5 bg-gradient-to-br from-[#042242] to-[#0b3a8c] text-white border-0 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 block truncate">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 block leading-tight break-words">
                 {t('CHUMBA CHA UDHIBITI · BOTI ZIWANI', 'CONTROL ROOM · LIVE FLEET')}
               </span>
-              <b className="text-sm text-white block mt-0.5 truncate">
+              <b className="text-sm text-white block mt-0.5 leading-snug break-words">
                 {atSeaBoats.length} {t('Ziwani', 'At Sea')} · {openIncidents.length} {t('Tahadhari Wazi', 'Open Alerts')}
               </b>
             </div>
@@ -247,10 +248,10 @@ export default function Home({ go }) {
             return (
               <div key={inc.id} className="p-2.5 rounded-xl bg-white/10 border border-white/15 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
-                  <b className="text-amber-300 block truncate">
+                  <b className="text-amber-300 block leading-snug break-words">
                     {inc.ref} · {b?.code || inc.boatId} ({inc.status})
                   </b>
-                  <span className="text-[11px] text-sky-100 block truncate">
+                  <span className="text-[11px] text-sky-100 block leading-snug break-words">
                     {inc.areaName || b?.landingSite}
                   </span>
                 </div>
@@ -290,10 +291,10 @@ export default function Home({ go }) {
                 <Scale size={19} />
               </div>
               <div className="min-w-0">
-                <b className="text-[15px] font-extrabold text-slate-900 block truncate tabular-nums">
+                <b className="text-[15px] font-extrabold text-slate-900 block leading-tight break-words tabular-nums">
                   {f(bought)} kg
                 </b>
-                <span className="text-[11px] font-semibold text-slate-500 block truncate">
+                <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                   {t('Walionunuliwa', 'Purchased')}
                 </span>
               </div>
@@ -308,10 +309,10 @@ export default function Home({ go }) {
                 <Truck size={19} />
               </div>
               <div className="min-w-0">
-                <b className="text-[15px] font-extrabold text-slate-900 block truncate tabular-nums">
+                <b className="text-[15px] font-extrabold text-slate-900 block leading-tight break-words tabular-nums">
                   {f(sold)} kg
                 </b>
-                <span className="text-[11px] font-semibold text-slate-500 block truncate">
+                <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                   {t('Waliouzwa', 'Sold')}
                 </span>
               </div>
@@ -326,10 +327,10 @@ export default function Home({ go }) {
                 <Package size={19} />
               </div>
               <div className="min-w-0">
-                <b className="text-[15px] font-extrabold text-slate-900 block truncate tabular-nums">
+                <b className="text-[15px] font-extrabold text-slate-900 block leading-tight break-words tabular-nums">
                   {f(inStock)} kg
                 </b>
-                <span className="text-[11px] font-semibold text-slate-500 block truncate">
+                <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                   {t('Stoo Iliyopo', 'In Stock')}
                 </span>
               </div>
@@ -344,10 +345,10 @@ export default function Home({ go }) {
                 <DollarSign size={19} />
               </div>
               <div className="min-w-0">
-                <b className="text-[14.5px] font-extrabold text-slate-900 block truncate tabular-nums">
+                <b className="text-[14.5px] font-extrabold text-slate-900 block leading-tight break-words tabular-nums">
                   {fmtCompactTzs(grossProfit)}
                 </b>
-                <span className="text-[11px] font-semibold text-slate-500 block truncate">
+                <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                   {t('Faida Ghafi', 'Gross Profit')}
                 </span>
               </div>
@@ -399,10 +400,10 @@ export default function Home({ go }) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ShieldAlert size={18} className="text-amber-600 shrink-0" />
                   <div className="min-w-0">
-                    <b className="text-xs text-amber-900 block truncate">
+                    <b className="text-xs text-amber-900 block leading-snug break-words">
                       {pend.length} {t('Mizigo Inasubiri Ukaguzi (QC)', 'Batches Pending Quality QC')}
                     </b>
-                    <span className="text-[11px] text-amber-700 block truncate">
+                    <span className="text-[11px] text-amber-700 block leading-snug break-words">
                       {t('Gusa kukagua joto < 4.0°C', 'Tap to verify freshness & temp')}
                     </span>
                   </div>
@@ -419,10 +420,10 @@ export default function Home({ go }) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <AlertCircle size={18} className="text-rose-600 shrink-0" />
                   <div className="min-w-0">
-                    <b className="text-xs text-rose-900 block truncate">
+                    <b className="text-xs text-rose-900 block leading-snug break-words">
                       {t('Kibali cha FiRCIS:', 'FiRCIS Permit Alert:')} {expiring[0]?.ref}
                     </b>
-                    <span className="text-[11px] text-rose-700 block truncate">
+                    <span className="text-[11px] text-rose-700 block leading-snug break-words">
                       {t('Inakaribia kuisha muda', 'Renewal required before export')}
                     </span>
                   </div>
@@ -460,10 +461,10 @@ export default function Home({ go }) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <FishPhoto sp={b.sp} size={42} />
                   <div className="min-w-0">
-                    <b className="text-xs text-slate-900 block truncate">
-                      {spLabel(b.sp)} · {t('Daraja', 'Grade')} {b.grade}
+                    <b className="text-xs text-slate-900 block leading-snug break-words">
+                      {spLabel(b.sp)} · {t('Daraja', 'Grade')}: {gradeLabel(b.grade)}
                     </b>
-                    <span className="text-[11px] text-slate-500 block truncate">
+                    <span className="text-[11px] text-slate-500 block leading-snug break-words">
                       {s.suppliers.find(x => x.id === b.sup)?.name || b.sup} · {b.site}
                     </span>
                   </div>
@@ -544,8 +545,8 @@ export default function Home({ go }) {
               </span>
             </div>
             <div className="p-2.5">
-              <b className="text-xs text-slate-900 block truncate group-hover:text-blue-800">{t('1. Kupima Mwalo', '1. Dock Weighing')}</b>
-              <small className="text-[11px] text-slate-500 block truncate">{t('Uzito halisi wa samaki', 'Tare, Gross, Net digital scale')}</small>
+              <b className="text-xs text-slate-900 block leading-snug break-words group-hover:text-blue-800">{t('1. Kupima Mwalo', '1. Dock Weighing')}</b>
+              <small className="text-[11px] text-slate-500 block leading-snug break-words">{t('Uzito halisi wa samaki', 'Tare, Gross, Net digital scale')}</small>
             </div>
           </div>
 
@@ -564,8 +565,8 @@ export default function Home({ go }) {
               </span>
             </div>
             <div className="p-2.5">
-              <b className="text-xs text-slate-900 block truncate group-hover:text-blue-800">{t('2. Ukaguzi wa Ubora', '2. Quality Grading')}</b>
-              <small className="text-[11px] text-slate-500 block truncate">{t('Joto < 4°C, Daraja A/B/C', 'Temp < 4°C, Grade A/B/C')}</small>
+              <b className="text-xs text-slate-900 block leading-snug break-words group-hover:text-blue-800">{t('2. Ukaguzi wa Ubora', '2. Quality Grading')}</b>
+              <small className="text-[11px] text-slate-500 block leading-snug break-words">{t('Joto < 4°C, Kubwa/Kati/Ndogo', 'Temp < 4°C, Large/Medium/Small')}</small>
             </div>
           </div>
 
@@ -584,8 +585,8 @@ export default function Home({ go }) {
               </span>
             </div>
             <div className="p-2.5">
-              <b className="text-xs text-slate-900 block truncate group-hover:text-blue-800">{t('3. Uhifadhi Baridi', '3. Cold Storage')}</b>
-              <small className="text-[11px] text-slate-500 block truncate">{f(inStock)} kg {t('kwenye vyumba baridi', 'in holding rooms')}</small>
+              <b className="text-xs text-slate-900 block leading-snug break-words group-hover:text-blue-800">{t('3. Uhifadhi Baridi', '3. Cold Storage')}</b>
+              <small className="text-[11px] text-slate-500 block leading-snug break-words">{f(inStock)} kg {t('kwenye vyumba baridi', 'in holding rooms')}</small>
             </div>
           </div>
 
@@ -604,8 +605,8 @@ export default function Home({ go }) {
               </span>
             </div>
             <div className="p-2.5">
-              <b className="text-xs text-slate-900 block truncate group-hover:text-blue-800">{t('4. Magari ya Baridi', '4. Transport Fleet')}</b>
-              <small className="text-[11px] text-slate-500 block truncate">{t('Malori ya tani 1-3', '1-3T insulated trucks')}</small>
+              <b className="text-xs text-slate-900 block leading-snug break-words group-hover:text-blue-800">{t('4. Magari ya Baridi', '4. Transport Fleet')}</b>
+              <small className="text-[11px] text-slate-500 block leading-snug break-words">{t('Malori ya tani 1-3', '1-3T insulated trucks')}</small>
             </div>
           </div>
         </div>
@@ -681,10 +682,10 @@ export default function Home({ go }) {
                           {t(fr.labelSw, fr.labelEn)}
                         </span>
                       </div>
-                      <b className="text-slate-900 block mt-0.5 truncate">
+                      <b className="text-slate-900 block mt-0.5 leading-snug break-words">
                         {b?.code || b?.regNo} {b?.name} — {inc.areaName || b?.landingSite}
                       </b>
-                      <span className="text-[11px] text-slate-600 block truncate">
+                      <span className="text-[11px] text-slate-600 block leading-snug break-words">
                         {inc.description || `${inc.type.replace('_', ' ')}`}
                       </span>
                     </div>
@@ -993,59 +994,102 @@ export default function Home({ go }) {
                 </button>
               )}
             </div>
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Samaki na Mzigo', 'Fish & Batch')}</th>
-                    <th>{t('Mvuvi / Mwalo', 'Supplier / Landing')}</th>
-                    <th>{t('Kiasi', 'Quantity')}</th>
-                    <th>{t('Jumla ya Gharama', 'Total Cost')}</th>
-                    <th>{t('Ukaguzi', 'Inspection')}</th>
-                    <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.batches.slice(0, 5).map(b => (
-                    <tr key={b.id}>
-                      <td>
-                        <div className="flex items-center gap-2.5">
-                          <FishPhoto sp={b.sp} size={36} />
-                          <div>
-                            <b className="block text-slate-900">{spLabel(b.sp)}</b>
-                            <small className="text-slate-400 font-mono">{b.no} · {t('Daraja', 'Grade')} {b.grade}</small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
+            <DataTable
+              data={s.batches.slice(0, 12)}
+              compact
+              pageSize={5}
+              showFilters={false}
+              onRowClick={b => setViewBatch(b)}
+              columns={[
+                {
+                  id: 'batch',
+                  header: t('Samaki na Mzigo', 'Fish & Batch'),
+                  accessorFn: b => `${spLabel(b.sp)} ${b.no}`,
+                  cell: ({ row }) => {
+                    const b = row.original
+                    return (
+                      <div className="flex items-center gap-2.5">
+                        <FishPhoto sp={b.sp} size={36} />
                         <div>
-                          <span className="text-slate-800 font-medium">
-                            {s.suppliers.find(x => x.id === b.sup)?.name || b.sup}
-                          </span>
-                          <small className="block text-slate-400">{b.site}</small>
+                          <TableCode onClick={() => setViewBatch(b)}>{b.no}</TableCode>
+                          <TableStack
+                            title={spLabel(b.sp)}
+                            sub={`${t('Daraja', 'Grade')}: ${gradeLabel(b.grade)}`}
+                          />
                         </div>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{f(b.kg)} kg</b>
-                        <small className="block text-slate-400">{b.crates || Math.round(b.kg / 40)} {t('kreti', 'crates')}</small>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900">{tzs(b.kg * b.price)}</b>
-                        <small className="block text-slate-400">@ {tzs(b.price)}/kg</small>
-                      </td>
-                      <td>
-                        <Badge variant={b.st === 'accepted' ? 'green' : 'amber'}>
-                          {b.st === 'accepted' ? t('Imekubaliwa', 'Accepted') : t('Inasubiri Ukaguzi', 'Pending QC')}
-                        </Badge>
-                      </td>
-                      <td className="text-right">
-                        <ViewBtn onClick={() => setViewBatch(b)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'supplier',
+                  header: t('Mvuvi / Mwalo', 'Supplier / Landing'),
+                  accessorFn: b => s.suppliers.find(x => x.id === b.sup)?.name || b.sup,
+                  cell: ({ row }) => {
+                    const b = row.original
+                    return (
+                      <TableStack
+                        title={s.suppliers.find(x => x.id === b.sup)?.name || b.sup}
+                        sub={b.site}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'qty',
+                  header: t('Kiasi', 'Quantity'),
+                  accessorKey: 'kg',
+                  cell: ({ row }) => {
+                    const b = row.original
+                    return (
+                      <TableStack
+                        mono
+                        title={`${f(b.kg)} kg`}
+                        sub={`${b.crates || Math.round(b.kg / 40)} ${t('kreti', 'crates')}`}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'cost',
+                  header: t('Jumla ya Gharama', 'Total Cost'),
+                  accessorFn: b => b.kg * b.price,
+                  cell: ({ row }) => {
+                    const b = row.original
+                    return (
+                      <TableStack
+                        mono
+                        title={tzs(b.kg * b.price)}
+                        sub={`@ ${tzs(b.price)}/kg`}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'inspection',
+                  header: t('Ukaguzi', 'Inspection'),
+                  accessorKey: 'st',
+                  cell: ({ row }) => {
+                    const b = row.original
+                    return (
+                      <Badge variant={b.st === 'accepted' ? 'green' : 'amber'}>
+                        {b.st === 'accepted' ? t('Imekubaliwa', 'Accepted') : t('Inasubiri Ukaguzi', 'Pending QC')}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  meta: { align: 'right' },
+                  cell: ({ row }) => (
+                    <div className="flex justify-end">
+                      <TableViewBtn onClick={() => setViewBatch(row.original)} />
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -1063,7 +1107,7 @@ export default function Home({ go }) {
           fields={[
             { label: t('Namba ya Manunuzi', 'Purchase ID'), value: viewBatch.pur, mono: true },
             { label: t('Namba ya Mzigo', 'Batch Number'), value: viewBatch.no, mono: true },
-            { label: t('Aina ya Samaki', 'Species'), value: `${spLabel(viewBatch.sp)} (${t('Daraja', 'Grade')} ${viewBatch.grade})` },
+            { label: t('Aina ya Samaki', 'Species'), value: `${spLabel(viewBatch.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewBatch.grade)})` },
             { label: t('Mvuvi / Mzabuni', 'Fisherman / Supplier'), value: s.suppliers.find(x => x.id === viewBatch.sup)?.name || viewBatch.sup },
             { label: t('Mwalo', 'Landing Site'), value: viewBatch.site },
             { label: t('Ghala la Baridi', 'Cold Warehouse'), value: viewBatch.wh || 'Mwanza Main Cold Room' },

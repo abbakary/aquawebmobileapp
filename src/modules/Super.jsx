@@ -131,7 +131,7 @@ export default function Super() {
               <span className="text-[10px] font-bold text-teal-300 uppercase tracking-wider block">
                 {tr('Msimamizi Mkuu', 'Platform Admin')}
               </span>
-              <h1 className="text-sm font-extrabold text-white m-0 truncate">{currentNav[2]}</h1>
+              <h1 className="text-sm font-extrabold text-white m-0 leading-tight break-words">{currentNav[2]}</h1>
             </div>
           </div>
           <button
@@ -194,7 +194,7 @@ export default function Super() {
                         .sort((a, b) => rev(b) - rev(a))
                         .map(z => (
                           <div key={z.id} className="flex items-center justify-between py-2 text-xs gap-2">
-                            <span className="font-medium text-slate-700 truncate">{z.name}</span>
+                            <span className="font-medium text-slate-700 leading-snug break-words">{z.name}</span>
                             <b className="font-mono text-slate-900 shrink-0">{tzs(rev(z))}</b>
                           </div>
                         ))}
@@ -238,7 +238,7 @@ export default function Super() {
                     <div key={z.id} className="mobile-card flex flex-col gap-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <b className="text-sm text-slate-900 block truncate">{z.name}</b>
+                          <b className="text-sm text-slate-900 block leading-snug break-words">{z.name}</b>
                           <span className="text-[11px] text-slate-500">
                             {z.plan} · {z.branches.length} {tr('matawi', 'branches')} · {z.staff.length} {tr('watumiaji', 'users')}
                           </span>

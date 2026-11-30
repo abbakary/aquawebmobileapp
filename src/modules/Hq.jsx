@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { useS, PLANS, SPECIES, supBal, cusBal, stock } from '../store'
 import { Modal, Field, Badge, FishPhoto, DetailModal, ViewBtn, f, tzs } from '../ui'
+import DataTable, { TableViewBtn } from '../components/DataTable'
 
 const BRANCH_COLORS = ['#0b3a8c', '#ea580c', '#10b981', '#6366f1', '#ec4899']
 
@@ -263,7 +264,7 @@ export default function Hq({ go }) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <MapPin size={15} className={`shrink-0 ${isCurrent ? 'text-blue-700' : 'text-slate-400'}`} />
-                    <b className="text-sm text-slate-900 truncate">{r.b.name}</b>
+                    <b className="text-sm text-slate-900 leading-snug break-words">{r.b.name}</b>
                   </div>
                   {isCurrent && (
                     <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold shrink-0">
@@ -287,16 +288,16 @@ export default function Hq({ go }) {
 
                 <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2 text-[11px]">
                   <div className="min-w-0">
-                    <span className="text-slate-400 block truncate">{t('Manunuzi', 'Bought')}</span>
-                    <b className="font-mono text-slate-800 block truncate tabular-nums">{f(r.m.bkg)} kg</b>
+                    <span className="text-slate-400 block leading-tight break-words">{t('Manunuzi', 'Bought')}</span>
+                    <b className="font-mono text-slate-800 block break-words tabular-nums">{f(r.m.bkg)} kg</b>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-slate-400 block truncate">{t('Mauzo', 'Sold')}</span>
-                    <b className="font-mono text-slate-800 block truncate tabular-nums">{f(r.m.skg)} kg</b>
+                    <span className="text-slate-400 block leading-tight break-words">{t('Mauzo', 'Sold')}</span>
+                    <b className="font-mono text-slate-800 block break-words tabular-nums">{f(r.m.skg)} kg</b>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-slate-400 block truncate">{t('Stoo', 'Stock')}</span>
-                    <b className="font-mono text-blue-800 block truncate tabular-nums">{f(r.m.stk)} kg</b>
+                    <span className="text-slate-400 block leading-tight break-words">{t('Stoo', 'Stock')}</span>
+                    <b className="font-mono text-blue-800 block break-words tabular-nums">{f(r.m.stk)} kg</b>
                   </div>
                 </div>
 
@@ -322,64 +323,118 @@ export default function Hq({ go }) {
         </div>
 
         {/* Desktop Station Table */}
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Kituo / Tawi', 'Branch Station')}</th>
-                <th>{t('Mapato', 'Revenue')}</th>
-                <th>{t('Faida Ghafi %', 'Gross Margin')}</th>
-                <th>{t('Faida Halisi', 'Net Profit')}</th>
-                <th>{t('Walionunuliwa (kg)', 'Purchased (kg)')}</th>
-                <th>{t('Waliouzwa (kg)', 'Sold (kg)')}</th>
-                <th>{t('Stoo Baridi (kg)', 'Cold Stock (kg)')}</th>
-                <th>{t('Usafiri', 'Transport')}</th>
-                <th>{t('Madeni', 'Debts Owed')}</th>
-                <th className="text-right">{t('Hatua', 'Action')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.b.id} className={B && r.b.id === B.id ? 'bg-blue-50/40' : ''}>
-                  <td>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={rows}
+            getRowId={r => r.b.id}
+            filterTitle={t('Ulinganisho wa Vituo', 'Landing Station Comparison')}
+            filterSubtitle={t('Chuja vituo kwa jina au hali ya faida', 'Search and compare landing stations across revenue, stock, and profit')}
+            searchPlaceholder={t('Tafuta jina la kituo...', 'Search landing station name...')}
+            searchAccessor={r => r.b.name}
+            filters={[
+              {
+                key: 'profitState',
+                label: t('Faida', 'Profitability'),
+                allLabel: t('Vituo Vyote', 'All Stations'),
+                accessor: r => (r.m.net >= 0 ? t('Faida Chanya', 'Profitable') : t('Hasara', 'Loss')),
+              },
+            ]}
+            onRowClick={r => setViewBranch(r)}
+            columns={[
+              {
+                id: 'station',
+                header: t('Kituo / Tawi', 'Branch Station'),
+                accessorFn: r => r.b.name,
+                cell: ({ row }) => {
+                  const r = row.original
+                  const isCurr = B && r.b.id === B.id
+                  return (
                     <div className="flex items-center gap-2">
-                      <MapPin size={14} className={B && r.b.id === B.id ? 'text-blue-700' : 'text-slate-400'} />
+                      <MapPin size={14} className={isCurr ? 'text-blue-700 shrink-0' : 'text-slate-400 shrink-0'} />
                       <b className="text-slate-900">{r.b.name}</b>
-                      {B && r.b.id === B.id && <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">{t('SASA', 'CURRENT')}</span>}
+                      {isCurr && (
+                        <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
+                          {t('SASA', 'CURRENT')}
+                        </span>
+                      )}
                     </div>
-                  </td>
-                  <td>
-                    <b className="font-mono text-slate-900">{tzs(r.m.rev)}</b>
-                  </td>
-                  <td>
-                    <span className="font-mono font-bold text-emerald-700">{r.m.mg.toFixed(1)}%</span>
-                  </td>
-                  <td>
-                    <b className={`font-mono ${r.m.net >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                      {tzs(r.m.net)}
-                    </b>
-                  </td>
-                  <td>
-                    <span className="font-mono text-slate-800">{f(r.m.bkg)} kg</span>
-                  </td>
-                  <td>
-                    <span className="font-mono text-slate-800">{f(r.m.skg)} kg</span>
-                  </td>
-                  <td>
-                    <b className="font-mono text-blue-800">{f(r.m.stk)} kg</b>
-                  </td>
-                  <td>
-                    <span className="font-mono text-slate-600">{tzs(r.m.tr)}</span>
-                  </td>
-                  <td>
-                    <span className="font-mono text-slate-600">{tzs(r.m.debt)}</span>
-                  </td>
-                  <td className="text-right">
+                  )
+                },
+              },
+              {
+                id: 'rev',
+                header: t('Mapato', 'Revenue'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.rev,
+                cell: ({ getValue }) => <b className="font-mono text-slate-900 tabular-nums">{tzs(getValue())}</b>,
+              },
+              {
+                id: 'mg',
+                header: t('Faida Ghafi %', 'Gross Margin'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.mg,
+                cell: ({ getValue }) => <span className="font-mono font-bold text-emerald-700 tabular-nums">{getValue().toFixed(1)}%</span>,
+              },
+              {
+                id: 'net',
+                header: t('Faida Halisi', 'Net Profit'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.net,
+                cell: ({ getValue }) => {
+                  const v = getValue()
+                  return <b className={`font-mono tabular-nums ${v >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{tzs(v)}</b>
+                },
+              },
+              {
+                id: 'bkg',
+                header: t('Walionunuliwa (kg)', 'Purchased (kg)'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.bkg,
+                cell: ({ getValue }) => <span className="font-mono text-slate-800 tabular-nums">{f(getValue())} kg</span>,
+              },
+              {
+                id: 'skg',
+                header: t('Waliouzwa (kg)', 'Sold (kg)'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.skg,
+                cell: ({ getValue }) => <span className="font-mono text-slate-800 tabular-nums">{f(getValue())} kg</span>,
+              },
+              {
+                id: 'stk',
+                header: t('Stoo Baridi (kg)', 'Cold Stock (kg)'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.stk,
+                cell: ({ getValue }) => <b className="font-mono text-blue-800 tabular-nums">{f(getValue())} kg</b>,
+              },
+              {
+                id: 'tr',
+                header: t('Usafiri', 'Transport'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.tr,
+                cell: ({ getValue }) => <span className="font-mono text-slate-600 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'debt',
+                header: t('Madeni', 'Debts Owed'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.m.debt,
+                cell: ({ getValue }) => <span className="font-mono text-slate-600 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'actions',
+                header: t('Hatua', 'Action'),
+                enableSorting: false,
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => {
+                  const r = row.original
+                  return (
                     <div className="flex items-center justify-end gap-1.5">
-                      <ViewBtn onClick={() => setViewBranch(r)} />
+                      <TableViewBtn onClick={() => setViewBranch(r)} />
                       {!B || r.b.id !== B.id ? (
                         <button
-                          onClick={() => {
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation()
                             x.switchBranch(r.b.id)
                             go('home')
                           }}
@@ -391,11 +446,11 @@ export default function Hq({ go }) {
                         <span className="text-xs text-blue-700 font-bold">{t('Unatazama', 'Viewing')}</span>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 

@@ -719,7 +719,7 @@ export default function Safety({ go, mode = 'auto' }) {
                                 <Badge variant="amber">{t('Foleni ya Simu', 'Queued')}</Badge>
                               )}
                             </div>
-                            <b className="text-sm text-slate-900 block mt-1 truncate">
+                            <b className="text-sm text-slate-900 block mt-1 leading-snug break-words">
                               {b?.code || b?.regNo || inc.boatId} · {t(typePair[0], typePair[1])}
                             </b>
                             <span className="text-[11px] text-slate-500 block leading-snug break-words">
@@ -1093,7 +1093,7 @@ export default function Safety({ go, mode = 'auto' }) {
                     </div>
                     <div className="min-w-0">
                       {boundBoatId ? (
-                        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 m-0 truncate">
+                        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 m-0 leading-snug break-words">
                           {captainBoat?.name}
                         </h2>
                       ) : (
@@ -1112,7 +1112,7 @@ export default function Safety({ go, mode = 'auto' }) {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
                         <span className="font-mono font-semibold text-slate-700">{captainBoat?.code || captainBoat?.regNo}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="truncate">{me?.name || captainBoat?.captain}</span>
+                        <span className="break-words">{me?.name || captainBoat?.captain}</span>
                         <span aria-hidden="true">·</span>
                         <span className={`font-bold ${boatStatusTone}`}>{boatStatusText}</span>
                       </div>
@@ -1185,7 +1185,7 @@ export default function Safety({ go, mode = 'auto' }) {
                 <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2 font-bold min-w-0">
                     <WifiOff size={16} className="text-amber-700 shrink-0" />
-                    <span className="truncate">
+                    <span className="leading-snug break-words">
                       {effectivelyOffline
                         ? t('Mtandao hakuna — taarifa zitatumwa mtandao ukirudi', 'No internet — saved on phone until signal returns')
                         : t(`Taarifa ${pendingSyncCount} zinangoja kutumwa`, `${pendingSyncCount} reports waiting to sync`)}
@@ -1354,17 +1354,17 @@ export default function Safety({ go, mode = 'auto' }) {
                 <div className="grid grid-cols-2 gap-2.5">
                   <a
                     href="tel:+255754301100"
-                    className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 no-underline transition whitespace-nowrap"
+                    className="min-h-[48px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 no-underline transition text-center"
                   >
                     <Phone size={15} className="text-blue-700 shrink-0" />
-                    <span className="truncate">{t('Piga Simu Kituoni', 'Call Control Room')}</span>
+                    <span className="leading-tight break-words">{t('Piga Simu Kituoni', 'Call Control Room')}</span>
                   </a>
                   <a
                     href={`sms:+255754301100?body=${encodeURIComponent(`${captainBoat?.code || 'BOAT'} ${areaText} NEED HELP`)}`}
-                    className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 no-underline transition whitespace-nowrap"
+                    className="min-h-[48px] px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 no-underline transition text-center"
                   >
                     <MessageSquare size={15} className="text-amber-600 shrink-0" />
-                    <span className="truncate">{t('Tuma SMS ya Dharura', 'Send Help SMS')}</span>
+                    <span className="leading-tight break-words">{t('Tuma SMS ya Dharura', 'Send Help SMS')}</span>
                   </a>
                 </div>
               </div>

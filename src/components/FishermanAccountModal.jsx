@@ -27,6 +27,7 @@ import {
   today
 } from '../store'
 import { Modal, Field, Badge, f, tzs } from '../ui'
+import DataTable, { TableCode } from '../components/DataTable'
 import { FuelIssueModal } from './SharedForms'
 
 const normStr = v => String(v || '').trim().toLowerCase()
@@ -314,7 +315,7 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <b className="text-sm text-white truncate">{personName}</b>
+                  <b className="text-sm text-white leading-snug break-words">{personName}</b>
                   {activeSup?.no && (
                     <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">
                       {activeSup.no}
@@ -331,7 +332,7 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-slate-300 block truncate">
+                <span className="text-[11px] text-slate-300 block leading-snug break-words">
                   {primaryBoat
                     ? `${primaryBoat.name} (${primaryBoat.code || primaryBoat.regNo}) · ${primaryBoat.landingSite || ''}`
                     : activeSup?.site || t('Hajapangiwa boti rasmi', 'No vessel assigned')}
@@ -347,35 +348,35 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                     onClose()
                     onOpenBoat(primaryBoat.id, 'accounts')
                   }}
-                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition whitespace-nowrap"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold inline-flex items-center justify-center text-center leading-tight gap-1 transition"
                 >
-                  <Ship size={12} /> {t('Fungua Boti', 'Open Boat')} <ExternalLink size={11} />
+                  <Ship size={12} className="shrink-0" /> {t('Fungua Boti', 'Open Boat')} <ExternalLink size={11} className="shrink-0" />
                 </button>
               )}
               {personPhone && (
                 <a
                   href={`tel:${personPhone.replace(/\s+/g, '')}`}
-                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 no-underline transition whitespace-nowrap"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold inline-flex items-center justify-center text-center leading-tight gap-1 no-underline transition"
                 >
-                  <Phone size={12} /> {t('Piga', 'Call')}
+                  <Phone size={12} className="shrink-0" /> {t('Piga', 'Call')}
                 </a>
               )}
               {primaryBoat && (
                 <button
                   type="button"
                   onClick={() => setFuelModalOpen(true)}
-                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition whitespace-nowrap"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center text-center leading-tight gap-1 transition"
                 >
-                  <FuelIcon size={12} /> {t('Toa Mafuta', 'Issue Fuel')}
+                  <FuelIcon size={12} className="shrink-0" /> {t('Toa Mafuta', 'Issue Fuel')}
                 </button>
               )}
               {!linkedLogin && canCreateLogin && (
                 <button
                   type="button"
                   onClick={handleOpenCreateLogin}
-                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition whitespace-nowrap"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center text-center leading-tight gap-1 transition"
                 >
-                  <KeyRound size={12} /> {t('Fungua Login', 'Create Login')}
+                  <KeyRound size={12} className="shrink-0" /> {t('Fungua Login', 'Create Login')}
                 </button>
               )}
               {fishPayableNow > 0 && (
@@ -385,9 +386,9 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                     setPayAmt(String(Math.round(fishPayableNow)))
                     setPayOpen(v => !v)
                   }}
-                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center gap-1 transition whitespace-nowrap"
+                  className="px-2.5 py-2 sm:py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold inline-flex items-center justify-center text-center leading-tight gap-1 transition"
                 >
-                  <CreditCard size={12} /> {t('Lipa Salio', 'Pay Balance')}
+                  <CreditCard size={12} className="shrink-0" /> {t('Lipa Salio', 'Pay Balance')}
                 </button>
               )}
             </div>
@@ -458,50 +459,50 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
           {/* Top Financial Statement Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl text-left sm:text-center">
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block truncate">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight break-words">
                 {t('Samaki Aliyouza', 'Gross Catch')}
               </span>
-              <b className="font-mono text-slate-900 text-xs sm:text-sm tabular-nums block truncate">
+              <b className="font-mono text-slate-900 text-xs sm:text-sm tabular-nums block leading-tight break-words">
                 {tzs(directStatement?.totalCatchValue || 0)}
               </b>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-amber-800 block truncate">
+              <span className="text-[10px] uppercase font-bold text-amber-800 block leading-tight break-words">
                 {t('Makato ya Deni', 'Deductions')}
               </span>
-              <b className="font-mono text-amber-700 text-xs sm:text-sm tabular-nums block truncate">
+              <b className="font-mono text-amber-700 text-xs sm:text-sm tabular-nums block leading-tight break-words">
                 -{tzs(directStatement?.totalCatchDeductions || 0)}
               </b>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-emerald-700 block truncate">
+              <span className="text-[10px] uppercase font-bold text-emerald-700 block leading-tight break-words">
                 {t('Amelipwa Taslimu', 'Cash Paid')}
               </span>
-              <b className="font-mono text-emerald-700 text-xs sm:text-sm tabular-nums block truncate">
+              <b className="font-mono text-emerald-700 text-xs sm:text-sm tabular-nums block leading-tight break-words">
                 {tzs(directSup ? totalPaidCash : kibaluaAdvanceTotal)}
               </b>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-red-700 block truncate">
+              <span className="text-[10px] uppercase font-bold text-red-700 block leading-tight break-words">
                 {t('Deni Mafuta/Boti', 'Fuel/Maint Debt')}
               </span>
-              <b className="font-mono text-red-600 text-xs sm:text-sm tabular-nums block truncate">
+              <b className="font-mono text-red-600 text-xs sm:text-sm tabular-nums block leading-tight break-words">
                 -{tzs(directStatement?.totalDebt || 0)}
               </b>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-blue-700 block truncate">
+              <span className="text-[10px] uppercase font-bold text-blue-700 block leading-tight break-words">
                 {t('Salio la Kibalua', 'Kibalua Due')}
               </span>
-              <b className="font-mono text-blue-700 text-xs sm:text-sm tabular-nums block truncate">
+              <b className="font-mono text-blue-700 text-xs sm:text-sm tabular-nums block leading-tight break-words">
                 {tzs(activeKibaluaDue)}
               </b>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-slate-700 block truncate">
+              <span className="text-[10px] uppercase font-bold text-slate-700 block leading-tight break-words">
                 {t('Salio Halisi', 'Net Balance')}
               </span>
-              <b className={`font-mono text-xs sm:text-sm font-extrabold tabular-nums block truncate ${netPersonalBalance >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+              <b className={`font-mono text-xs sm:text-sm font-extrabold tabular-nums block leading-tight break-words ${netPersonalBalance >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                 {tzs(netPersonalBalance)}
               </b>
             </div>
@@ -777,55 +778,90 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                   )}
                 </div>
 
-                <div className="hidden md:block data-table-wrap max-h-48">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t('Tarehe', 'Date')}</th>
-                        <th>{t('Mzigo', 'Batch')}</th>
-                        <th>{t('Aina', 'Species')}</th>
-                        <th>{t('Uzito', 'Weight')}</th>
-                        <th>{t('Jumla', 'Gross')}</th>
-                        <th>{t('Makato', 'Ded')}</th>
-                        <th>{t('Halisi', 'Net')}</th>
-                        <th>{t('Imelipwa', 'Paid')}</th>
-                        <th>{t('Salio', 'Balance')}</th>
-                        <th>{t('Hali', 'Status')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {purchaseRows.map(r => {
-                        const b = r.batch
-                        return (
-                          <tr key={b.id}>
-                            <td className="font-mono text-xs">{b.date}</td>
-                            <td className="font-mono text-xs text-blue-700">{b.pur || b.no}</td>
-                            <td>{spLabel(b.sp)}</td>
-                            <td className="font-mono">{f(b.kg)} kg</td>
-                            <td className="font-mono">{tzs(tot(b))}</td>
-                            <td className="font-mono text-amber-700">-{tzs(batchDeduction(s, b))}</td>
-                            <td className="font-mono font-semibold">{tzs(r.net)}</td>
-                            <td className="font-mono text-emerald-700">{tzs(r.paid)}</td>
-                            <td className={`font-mono font-bold ${r.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                              {tzs(r.balance)}
-                            </td>
-                            <td>
-                              <Badge variant={r.status === 'paid' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>
-                                {r.status}
-                              </Badge>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                      {purchaseRows.length === 0 && (
-                        <tr>
-                          <td colSpan={10} className="text-center py-4 text-slate-400">
-                            {t('Hakuna manunuzi ya samaki yaliyorekodiwa kwenye akaunti hii.', 'No fish deliveries recorded on this account yet.')}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                <div className="hidden md:block">
+                  <DataTable
+                    data={purchaseRows}
+                    getRowId={r => r.batch.id}
+                    showFilters={false}
+                    compact
+                    pageSize={5}
+                    emptyText={t('Hakuna manunuzi ya samaki yaliyorekodiwa kwenye akaunti hii.', 'No fish deliveries recorded on this account yet.')}
+                    columns={[
+                      {
+                        id: 'date',
+                        header: t('Tarehe', 'Date'),
+                        accessorFn: r => r.batch.date,
+                        cell: ({ getValue }) => <span className="font-mono text-xs text-slate-600">{getValue()}</span>,
+                      },
+                      {
+                        id: 'pur',
+                        header: t('Mzigo', 'Batch'),
+                        accessorFn: r => r.batch.pur || r.batch.no,
+                        cell: ({ getValue }) => <TableCode>{getValue()}</TableCode>,
+                      },
+                      {
+                        id: 'species',
+                        header: t('Aina', 'Species'),
+                        accessorFn: r => spLabel(r.batch.sp),
+                      },
+                      {
+                        id: 'kg',
+                        header: t('Uzito', 'Weight'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorFn: r => r.batch.kg,
+                        cell: ({ getValue }) => <span className="font-mono tabular-nums">{f(getValue())} kg</span>,
+                      },
+                      {
+                        id: 'gross',
+                        header: t('Jumla', 'Gross'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorFn: r => tot(r.batch),
+                        cell: ({ getValue }) => <span className="font-mono tabular-nums">{tzs(getValue())}</span>,
+                      },
+                      {
+                        id: 'ded',
+                        header: t('Makato', 'Ded'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorFn: r => batchDeduction(s, r.batch),
+                        cell: ({ getValue }) => <span className="font-mono text-amber-700 tabular-nums">-{tzs(getValue())}</span>,
+                      },
+                      {
+                        id: 'net',
+                        header: t('Halisi', 'Net'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'net',
+                        cell: ({ row }) => <span className="font-mono font-semibold tabular-nums">{tzs(row.original.net)}</span>,
+                      },
+                      {
+                        id: 'paid',
+                        header: t('Imelipwa', 'Paid'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'paid',
+                        cell: ({ row }) => <span className="font-mono text-emerald-700 tabular-nums">{tzs(row.original.paid)}</span>,
+                      },
+                      {
+                        id: 'balance',
+                        header: t('Salio', 'Balance'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'balance',
+                        cell: ({ row }) => (
+                          <span className={`font-mono font-bold tabular-nums ${row.original.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {tzs(row.original.balance)}
+                          </span>
+                        ),
+                      },
+                      {
+                        id: 'status',
+                        header: t('Hali', 'Status'),
+                        accessorKey: 'status',
+                        cell: ({ row }) => (
+                          <Badge variant={row.original.status === 'paid' ? 'green' : row.original.status === 'partial' ? 'amber' : 'red'}>
+                            {row.original.status}
+                          </Badge>
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -854,34 +890,41 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                   )}
                 </div>
 
-                <div className="hidden md:block data-table-wrap max-h-40">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t('Risiti', 'Ref')}</th>
-                        <th>{t('Tarehe', 'Date')}</th>
-                        <th>{t('Njia', 'Method')}</th>
-                        <th className="num">{t('Kiasi', 'Amount')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {supPayments.map(p => (
-                        <tr key={p.id}>
-                          <td className="font-mono text-xs text-blue-700">{p.no || p.id.slice(0, 8)}</td>
-                          <td className="font-mono text-xs">{p.date}</td>
-                          <td>{p.m}</td>
-                          <td className="num font-mono font-bold text-emerald-700">{tzs(p.amt)}</td>
-                        </tr>
-                      ))}
-                      {supPayments.length === 0 && (
-                        <tr>
-                          <td colSpan={4} className="text-center py-4 text-slate-400">
-                            {t('Hakuna malipo bado.', 'No payments recorded yet.')}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                <div className="hidden md:block">
+                  <DataTable
+                    data={supPayments}
+                    getRowId={r => r.id}
+                    showFilters={false}
+                    compact
+                    pageSize={5}
+                    emptyText={t('Hakuna malipo bado.', 'No payments recorded yet.')}
+                    columns={[
+                      {
+                        id: 'ref',
+                        header: t('Risiti', 'Ref'),
+                        accessorFn: p => p.no || p.id.slice(0, 8),
+                        cell: ({ getValue }) => <TableCode>{getValue()}</TableCode>,
+                      },
+                      {
+                        id: 'date',
+                        header: t('Tarehe', 'Date'),
+                        accessorKey: 'date',
+                        cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                      },
+                      {
+                        id: 'method',
+                        header: t('Njia', 'Method'),
+                        accessorKey: 'm',
+                      },
+                      {
+                        id: 'amt',
+                        header: t('Kiasi', 'Amount'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'amt',
+                        cell: ({ row }) => <span className="font-mono font-bold text-emerald-700 tabular-nums">{tzs(row.original.amt)}</span>,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -909,29 +952,49 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                     ))}
                   </div>
 
-                  <div className="hidden md:block data-table-wrap max-h-36">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>{t('Namba', 'Ref')}</th>
-                          <th>{t('Tarehe', 'Date')}</th>
-                          <th>{t('Samaki', 'Fish')}</th>
-                          <th>{t('Mafuta', 'Fuel Ded')}</th>
-                          <th>{t('Halisi', 'Net Paid')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supSettlements.map(st => (
-                          <tr key={st.id}>
-                            <td className="font-mono text-xs">{st.no}</td>
-                            <td className="font-mono text-xs">{st.date}</td>
-                            <td className="font-mono">{tzs(st.fishTotal)}</td>
-                            <td className="font-mono text-rose-600">-{tzs(st.fuelDeducted || 0)}</td>
-                            <td className="font-mono font-bold text-emerald-700">{tzs(st.paidNow ?? st.netPayable)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="hidden md:block">
+                    <DataTable
+                      data={supSettlements}
+                      getRowId={r => r.id}
+                      showFilters={false}
+                      compact
+                      pageSize={5}
+                      columns={[
+                        {
+                          id: 'no',
+                          header: t('Namba', 'Ref'),
+                          accessorKey: 'no',
+                          cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                        },
+                        {
+                          id: 'date',
+                          header: t('Tarehe', 'Date'),
+                          accessorKey: 'date',
+                          cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                        },
+                        {
+                          id: 'fishTotal',
+                          header: t('Samaki', 'Fish'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorKey: 'fishTotal',
+                          cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.fishTotal)}</span>,
+                        },
+                        {
+                          id: 'fuelDeducted',
+                          header: t('Mafuta', 'Fuel Ded'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorFn: st => st.fuelDeducted || 0,
+                          cell: ({ getValue }) => <span className="font-mono text-rose-600 tabular-nums">-{tzs(getValue())}</span>,
+                        },
+                        {
+                          id: 'netPaid',
+                          header: t('Halisi', 'Net Paid'),
+                          meta: { align: 'right', nowrap: true },
+                          accessorFn: st => st.paidNow ?? st.netPayable,
+                          cell: ({ getValue }) => <span className="font-mono font-bold text-emerald-700 tabular-nums">{tzs(getValue())}</span>,
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               )}
@@ -971,38 +1034,56 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                   )}
                 </div>
 
-                <div className="hidden md:block data-table-wrap max-h-44">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t('Risiti', 'Voucher')}</th>
-                        <th>{t('Tarehe', 'Date')}</th>
-                        <th>{t('Boti', 'Boat')}</th>
-                        <th>{t('Lita', 'Litres')}</th>
-                        <th>{t('Jumla', 'Total')}</th>
-                        <th>{t('Salio la Deni', 'Unpaid')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {supFuelIssues.map(fl => (
-                        <tr key={fl.id}>
-                          <td className="font-mono text-xs text-blue-700">{fl.no}</td>
-                          <td className="font-mono text-xs">{fl.date}</td>
-                          <td className="font-mono text-xs">{fl.boatReg || '—'}</td>
-                          <td className="font-mono">{fl.litres}L</td>
-                          <td className="font-mono">{tzs(fl.total)}</td>
-                          <td className="font-mono text-rose-600 font-bold">{tzs(fl.balance)}</td>
-                        </tr>
-                      ))}
-                      {supFuelIssues.length === 0 && (
-                        <tr>
-                          <td colSpan={6} className="text-center py-4 text-slate-400">
-                            {t('Hakuna mafuta yaliyorekodiwa.', 'No fuel issues logged.')}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                <div className="hidden md:block">
+                  <DataTable
+                    data={supFuelIssues}
+                    getRowId={r => r.id}
+                    showFilters={false}
+                    compact
+                    pageSize={5}
+                    emptyText={t('Hakuna mafuta yaliyorekodiwa.', 'No fuel issues logged.')}
+                    columns={[
+                      {
+                        id: 'no',
+                        header: t('Risiti', 'Voucher'),
+                        accessorKey: 'no',
+                        cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                      },
+                      {
+                        id: 'date',
+                        header: t('Tarehe', 'Date'),
+                        accessorKey: 'date',
+                        cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                      },
+                      {
+                        id: 'boatReg',
+                        header: t('Boti', 'Boat'),
+                        accessorFn: fl => fl.boatReg || '—',
+                        cell: ({ getValue }) => <span className="font-mono text-xs">{getValue()}</span>,
+                      },
+                      {
+                        id: 'litres',
+                        header: t('Lita', 'Litres'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'litres',
+                        cell: ({ row }) => <span className="font-mono tabular-nums">{row.original.litres}L</span>,
+                      },
+                      {
+                        id: 'total',
+                        header: t('Jumla', 'Total'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'total',
+                        cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.total)}</span>,
+                      },
+                      {
+                        id: 'balance',
+                        header: t('Salio la Deni', 'Unpaid'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'balance',
+                        cell: ({ row }) => <span className="font-mono text-rose-600 font-bold tabular-nums">{tzs(row.original.balance)}</span>,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1023,7 +1104,7 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                     <div key={`mob-wo-${m.id}`} className="mobile-card flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
                         <b className="font-mono text-blue-700 block">{m.no} · {m.date}</b>
-                        <span className="text-slate-800 font-semibold block truncate">{m.title}</span>
+                        <span className="text-slate-800 font-semibold block leading-snug break-words">{m.title}</span>
                       </div>
                       <div className="text-right shrink-0 space-y-0.5">
                         <b className="font-mono text-slate-900 block tabular-nums">{tzs(m.totalCost)}</b>
@@ -1036,36 +1117,47 @@ export default function FishermanAccountModal({ accountTarget, onClose, onOpenBo
                   )}
                 </div>
 
-                <div className="hidden md:block data-table-wrap max-h-40">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>{t('Oda', 'WO #')}</th>
-                        <th>{t('Tarehe', 'Date')}</th>
-                        <th>{t('Kazi', 'Title')}</th>
-                        <th>{t('Gharama', 'Cost')}</th>
-                        <th>{t('Hali', 'Status')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {supWorkOrders.map(m => (
-                        <tr key={m.id}>
-                          <td className="font-mono text-xs text-blue-700">{m.no}</td>
-                          <td className="font-mono text-xs">{m.date}</td>
-                          <td>{m.title}</td>
-                          <td className="font-mono">{tzs(m.totalCost)}</td>
-                          <td><Badge variant={m.status === 'Completed' ? 'green' : 'amber'}>{m.status}</Badge></td>
-                        </tr>
-                      ))}
-                      {supWorkOrders.length === 0 && (
-                        <tr>
-                          <td colSpan={5} className="text-center py-4 text-slate-400">
-                            {t('Hakuna matengenezo.', 'No maintenance orders.')}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                <div className="hidden md:block">
+                  <DataTable
+                    data={supWorkOrders}
+                    getRowId={r => r.id}
+                    showFilters={false}
+                    compact
+                    pageSize={5}
+                    emptyText={t('Hakuna matengenezo.', 'No maintenance orders.')}
+                    columns={[
+                      {
+                        id: 'no',
+                        header: t('Oda', 'WO #'),
+                        accessorKey: 'no',
+                        cell: ({ row }) => <TableCode>{row.original.no}</TableCode>,
+                      },
+                      {
+                        id: 'date',
+                        header: t('Tarehe', 'Date'),
+                        accessorKey: 'date',
+                        cell: ({ row }) => <span className="font-mono text-xs text-slate-600">{row.original.date}</span>,
+                      },
+                      {
+                        id: 'title',
+                        header: t('Kazi', 'Title'),
+                        accessorKey: 'title',
+                      },
+                      {
+                        id: 'totalCost',
+                        header: t('Gharama', 'Cost'),
+                        meta: { align: 'right', nowrap: true },
+                        accessorKey: 'totalCost',
+                        cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.totalCost)}</span>,
+                      },
+                      {
+                        id: 'status',
+                        header: t('Hali', 'Status'),
+                        accessorKey: 'status',
+                        cell: ({ row }) => <Badge variant={row.original.status === 'Completed' ? 'green' : 'amber'}>{row.original.status}</Badge>,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </div>

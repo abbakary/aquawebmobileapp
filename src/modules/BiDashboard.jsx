@@ -44,6 +44,7 @@ import {
   tot
 } from '../store'
 import { Badge, DetailModal, ViewBtn, f, tzs } from '../ui'
+import DataTable, { TableViewBtn } from '../components/DataTable'
 
 const COST_COLORS = [
   '#0b3a8c', // Fish Purchases
@@ -529,7 +530,7 @@ export default function BiDashboard({ go }) {
               <button
                 type="button"
                 onClick={() => setScope('all')}
-                className={`px-3 py-1.5 rounded-md text-center truncate transition ${
+                className={`px-3 py-1.5 rounded-md text-center leading-tight break-words transition ${
                   scope === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
@@ -538,7 +539,7 @@ export default function BiDashboard({ go }) {
               <button
                 type="button"
                 onClick={() => setScope('current')}
-                className={`px-3 py-1.5 rounded-md text-center truncate transition ${
+                className={`px-3 py-1.5 rounded-md text-center leading-tight break-words transition ${
                   scope === 'current' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
@@ -792,7 +793,7 @@ export default function BiDashboard({ go }) {
                 <b className="font-mono text-sm text-slate-900 shrink-0">{tzs(c.amount)}</b>
               </div>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <span className="text-[11px] text-slate-500 truncate">{c.note}</span>
+                <span className="text-[11px] text-slate-500 leading-snug break-words">{c.note}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <ViewBtn onClick={() => setViewLine(c)} />
                   {go && (
@@ -818,86 +819,125 @@ export default function BiDashboard({ go }) {
         </div>
 
         {/* Desktop Cost Ledger Table */}
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Aina ya Gharama / Moduli', 'Cost Category / Module')}</th>
-                <th>{t('Chanzo cha Takwimu', 'Data Source')}</th>
-                <th>{t('Kiasi (TZS)', 'Amount (TZS)')}</th>
-                <th>{t('% ya Gharama Zote', '% of Total Costs')}</th>
-                <th>{t('% ya Mapato', '% of Revenue')}</th>
-                <th>{t('Maelezo', 'Notes')}</th>
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {costLines.map(c => (
-                <tr key={c.id}>
-                  <td>
-                    <b className="text-slate-900">{c.module}</b>
-                  </td>
-                  <td>
-                    <span className="text-xs text-slate-600">{c.source}</span>
-                  </td>
-                  <td>
-                    <b className="font-mono text-slate-900">{tzs(c.amount)}</b>
-                  </td>
-                  <td>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={costLines}
+            getRowId={r => r.id}
+            filterTitle={t('Chuja Gharama za Moduli', 'Cost Breakdown Filters')}
+            filterSubtitle={t('Chuja gharama kwa moduli, chanzo au tahadhari', 'Filter operating and direct costs by module or level')}
+            searchPlaceholder={t('Tafuta moduli au chanzo...', 'Search cost module, source, or note...')}
+            searchAccessor={c => `${c.module} ${c.source} ${c.note}`}
+            filters={[
+              {
+                key: 'status',
+                label: t('Kiwango', 'Status'),
+                allLabel: t('Viwango Vyote', 'All Levels'),
+                accessor: c => (c.status === 'high' ? t('Tahadhari', 'High') : t('Kawaida', 'Normal')),
+              },
+            ]}
+            onRowClick={c => setViewLine(c)}
+            columns={[
+              {
+                id: 'module',
+                header: t('Aina ya Gharama / Moduli', 'Cost Category / Module'),
+                accessorKey: 'module',
+                cell: ({ row }) => <b className="text-slate-900">{row.original.module}</b>,
+              },
+              {
+                id: 'source',
+                header: t('Chanzo cha Takwimu', 'Data Source'),
+                accessorKey: 'source',
+                cell: ({ row }) => <span className="text-xs text-slate-600">{row.original.source}</span>,
+              },
+              {
+                id: 'amount',
+                header: t('Kiasi (TZS)', 'Amount (TZS)'),
+                meta: { align: 'right', nowrap: true },
+                accessorKey: 'amount',
+                cell: ({ row }) => <b className="font-mono text-slate-900 tabular-nums">{tzs(row.original.amount)}</b>,
+              },
+              {
+                id: 'share',
+                header: t('% ya Gharama Zote', '% of Total Costs'),
+                accessorKey: 'share',
+                cell: ({ row }) => {
+                  const share = row.original.share
+                  return (
                     <div className="flex items-center gap-2">
                       <div className="w-16 bg-slate-100 h-1.5 rounded-full overflow-hidden">
                         <div
                           className="bg-blue-700 h-full rounded-full"
-                          style={{ width: `${Math.min(100, Math.round(c.share))}%` }}
+                          style={{ width: `${Math.min(100, Math.round(share))}%` }}
                         />
                       </div>
-                      <span className="font-mono text-xs">{c.share.toFixed(1)}%</span>
+                      <span className="font-mono text-xs tabular-nums">{share.toFixed(1)}%</span>
                     </div>
-                  </td>
-                  <td>
-                    <Badge variant={c.status === 'high' ? 'amber' : 'neutral'}>
-                      {c.revShare.toFixed(1)}%
-                    </Badge>
-                  </td>
-                  <td>
-                    <span className="text-xs text-slate-500">{c.note}</span>
-                  </td>
-                  <td className="text-right">
+                  )
+                },
+              },
+              {
+                id: 'revShare',
+                header: t('% ya Mapato', '% of Revenue'),
+                accessorKey: 'revShare',
+                cell: ({ row }) => (
+                  <Badge variant={row.original.status === 'high' ? 'amber' : 'neutral'}>
+                    {row.original.revShare.toFixed(1)}%
+                  </Badge>
+                ),
+              },
+              {
+                id: 'note',
+                header: t('Maelezo', 'Notes'),
+                accessorKey: 'note',
+                cell: ({ row }) => <span className="text-xs text-slate-500">{row.original.note}</span>,
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                enableSorting: false,
+                meta: { align: 'right', nowrap: true },
+                cell: ({ row }) => {
+                  const c = row.original
+                  return (
                     <div className="flex items-center justify-end gap-1.5">
-                      <ViewBtn onClick={() => setViewLine(c)} />
+                      <TableViewBtn onClick={() => setViewLine(c)} />
                       {go && (
                         <button
                           type="button"
-                          onClick={() => go(c.targetTab)}
+                          onClick={e => {
+                            e.stopPropagation()
+                            go(c.targetTab)
+                          }}
                           className="btn-secondary text-xs py-1 px-2.5"
                         >
                           {t('Fungua', 'Open')}
                         </button>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
+                  )
+                },
+              },
+            ]}
+            footer={
               <tr className="bg-slate-100 font-bold border-t-2 border-slate-300">
-                <td colSpan={2} className="text-slate-900 py-3">
+                <td />
+                <td colSpan={2} className="text-slate-900 py-3 px-3">
                   {t('JUMLA YA GHARAMA ZOTE & FAIDA/HASARA HALISI', 'TOTAL ALL-IN COSTS & NET PROFIT / LOSS')}
                 </td>
-                <td className="font-mono text-rose-700 py-3">{tzs(sumBI.totalAllCosts)}</td>
-                <td className="font-mono py-3">100%</td>
-                <td className="font-mono py-3">
+                <td className="font-mono text-rose-700 py-3 px-3 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
+                <td className="font-mono py-3 px-3">100%</td>
+                <td className="font-mono py-3 px-3">
                   {sumBI.rev > 0 ? ((sumBI.totalAllCosts / sumBI.rev) * 100).toFixed(1) : '0.0'}%
                 </td>
-                <td colSpan={2} className="text-right font-mono py-3">
+                <td colSpan={2} className="text-right font-mono py-3 px-3">
                   <span className={sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
                     {sumBI.netProfit >= 0 ? t('FAIDA HALISI:', 'NET PROFIT:') : t('HASARA HALISI:', 'NET LOSS:')}{' '}
                     {tzs(sumBI.netProfit)} ({sumBI.netMargin.toFixed(1)}%)
                   </span>
                 </td>
               </tr>
-            </tfoot>
-          </table>
+            }
+          />
         </div>
       </div>
 
@@ -917,7 +957,7 @@ export default function BiDashboard({ go }) {
           {branchRows.map(r => (
             <div key={r.id} className="mobile-card flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <b className="text-sm text-slate-900 truncate">{r.name}</b>
+                <b className="text-sm text-slate-900 leading-snug break-words">{r.name}</b>
                 <Badge variant={r.bi.netProfit >= 0 ? 'green' : 'red'}>
                   {r.bi.netMargin.toFixed(1)}%
                 </Badge>
@@ -959,67 +999,96 @@ export default function BiDashboard({ go }) {
         </div>
 
         {/* Desktop Area Summary Table */}
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Eneo / Kituo', 'Area / Station')}</th>
-                <th>{t('Mapato (Mauzo)', 'Revenue')}</th>
-                <th>{t('Manunuzi', 'Purchases')}</th>
-                <th>{t('Usafiri & Matengenezo', 'Transport & Maint.')}</th>
-                <th>{t('Mishahara & Matumizi', 'Payroll & OpEx')}</th>
-                <th>{t('Gharama Zote', 'Total Costs')}</th>
-                <th>{t('Faida / Hasara Halisi', 'Net Profit / Loss')}</th>
-                <th>{t('Asilimia %', 'Net Margin')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {branchRows.map(r => (
-                <tr key={r.id}>
-                  <td>
-                    <b className="text-slate-900">{r.name}</b>
-                  </td>
-                  <td className="font-mono font-semibold text-slate-900">{tzs(r.bi.rev)}</td>
-                  <td className="font-mono text-slate-700">{tzs(r.bi.purchaseCost)}</td>
-                  <td className="font-mono text-slate-700">
-                    {tzs(r.bi.transportCost + r.bi.maintCompanyCost)}
-                  </td>
-                  <td className="font-mono text-slate-700">
-                    {tzs(r.bi.payrollPaid + r.bi.opExps)}
-                  </td>
-                  <td className="font-mono font-bold text-rose-700">{tzs(r.bi.totalAllCosts)}</td>
-                  <td>
-                    <b className={`font-mono ${r.bi.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {tzs(r.bi.netProfit)}
-                    </b>
-                  </td>
-                  <td>
-                    <Badge variant={r.bi.netProfit >= 0 ? 'green' : 'red'}>
-                      {r.bi.netMargin.toFixed(1)}%
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={branchRows}
+            getRowId={r => r.id}
+            showFilters={false}
+            compact
+            columns={[
+              {
+                id: 'name',
+                header: t('Eneo / Kituo', 'Area / Station'),
+                accessorKey: 'name',
+                cell: ({ row }) => <b className="text-slate-900">{row.original.name}</b>,
+              },
+              {
+                id: 'rev',
+                header: t('Mapato (Mauzo)', 'Revenue'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.rev,
+                cell: ({ getValue }) => <span className="font-mono font-semibold text-slate-900 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'purchaseCost',
+                header: t('Manunuzi', 'Purchases'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.purchaseCost,
+                cell: ({ getValue }) => <span className="font-mono text-slate-700 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'trMaint',
+                header: t('Usafiri & Matengenezo', 'Transport & Maint.'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.transportCost + r.bi.maintCompanyCost,
+                cell: ({ getValue }) => <span className="font-mono text-slate-700 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'payOpex',
+                header: t('Mishahara & Matumizi', 'Payroll & OpEx'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.payrollPaid + r.bi.opExps,
+                cell: ({ getValue }) => <span className="font-mono text-slate-700 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'totalAllCosts',
+                header: t('Gharama Zote', 'Total Costs'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.totalAllCosts,
+                cell: ({ getValue }) => <span className="font-mono font-bold text-rose-700 tabular-nums">{tzs(getValue())}</span>,
+              },
+              {
+                id: 'netProfit',
+                header: t('Faida / Hasara Halisi', 'Net Profit / Loss'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.netProfit,
+                cell: ({ getValue }) => {
+                  const v = getValue()
+                  return <b className={`font-mono tabular-nums ${v >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{tzs(v)}</b>
+                },
+              },
+              {
+                id: 'netMargin',
+                header: t('Asilimia %', 'Net Margin'),
+                meta: { align: 'right', nowrap: true },
+                accessorFn: r => r.bi.netMargin,
+                cell: ({ row }) => (
+                  <Badge variant={row.original.bi.netProfit >= 0 ? 'green' : 'red'}>
+                    {row.original.bi.netMargin.toFixed(1)}%
+                  </Badge>
+                ),
+              },
+            ]}
+            footer={
               <tr className="bg-blue-50/70 font-bold border-t-2 border-blue-200">
-                <td className="text-blue-950 py-3">{t('JUMLA KUU (MAENEO YOTE)', 'CONSOLIDATED TOTAL (ALL AREAS)')}</td>
-                <td className="font-mono text-blue-950 py-3">{tzs(sumBI.rev)}</td>
-                <td className="font-mono text-slate-800 py-3">{tzs(sumBI.purchaseCost)}</td>
-                <td className="font-mono text-slate-800 py-3">
+                <td />
+                <td className="text-blue-950 py-3 px-3">{t('JUMLA KUU (MAENEO YOTE)', 'CONSOLIDATED TOTAL (ALL AREAS)')}</td>
+                <td className="font-mono text-blue-950 py-3 px-3 text-right tabular-nums">{tzs(sumBI.rev)}</td>
+                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">{tzs(sumBI.purchaseCost)}</td>
+                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">
                   {tzs(sumBI.transportCost + sumBI.maintCompanyCost)}
                 </td>
-                <td className="font-mono text-slate-800 py-3">
+                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">
                   {tzs(sumBI.payrollPaid + sumBI.opExps)}
                 </td>
-                <td className="font-mono text-rose-700 py-3">{tzs(sumBI.totalAllCosts)}</td>
-                <td className={`font-mono py-3 ${sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                <td className="font-mono text-rose-700 py-3 px-3 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
+                <td className={`font-mono py-3 px-3 text-right tabular-nums ${sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                   {tzs(sumBI.netProfit)}
                 </td>
-                <td className="font-mono py-3">{sumBI.netMargin.toFixed(1)}%</td>
+                <td className="font-mono py-3 px-3 text-right tabular-nums">{sumBI.netMargin.toFixed(1)}%</td>
               </tr>
-            </tfoot>
-          </table>
+            }
+          />
         </div>
       </div>
 
@@ -1066,43 +1135,71 @@ export default function BiDashboard({ go }) {
           </div>
 
           {/* Desktop Species Table */}
-          <div className="hidden md:block data-table-wrap border-0 rounded-none">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Aina ya Samaki', 'Species')}</th>
-                  <th>{t('Walionunuliwa (kg)', 'Purchased (kg)')}</th>
-                  <th>{t('Gharama ya Manunuzi', 'Purchase Cost')}</th>
-                  <th>{t('Waliouzwa (kg)', 'Sold (kg)')}</th>
-                  <th>{t('Mapato ya Mauzo', 'Sales Revenue')}</th>
-                  <th>{t('Faida Ghafi', 'Gross Profit')}</th>
-                  <th>{t('Asilimia %', 'Margin %')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {consolidatedSpecies.map(sp => (
-                  <tr key={sp.sp}>
-                    <td>
-                      <b className="text-slate-900">{spLabel(sp.sp)}</b>
-                    </td>
-                    <td className="font-mono">{f(sp.bKg)} kg</td>
-                    <td className="font-mono">{tzs(sp.bCost)}</td>
-                    <td className="font-mono">{f(sp.sKg)} kg</td>
-                    <td className="font-mono font-semibold">{tzs(sp.sRev)}</td>
-                    <td>
-                      <b className={`font-mono ${sp.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {tzs(sp.profit)}
-                      </b>
-                    </td>
-                    <td>
-                      <Badge variant={sp.margin >= 15 ? 'green' : sp.margin >= 0 ? 'amber' : 'red'}>
-                        {sp.margin.toFixed(1)}%
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="hidden md:block p-3 bg-slate-50/30">
+            <DataTable
+              data={consolidatedSpecies}
+              getRowId={r => r.sp}
+              showFilters={false}
+              compact
+              columns={[
+                {
+                  id: 'sp',
+                  header: t('Aina ya Samaki', 'Species'),
+                  accessorFn: sp => spLabel(sp.sp),
+                  cell: ({ getValue }) => <b className="text-slate-900">{getValue()}</b>,
+                },
+                {
+                  id: 'bKg',
+                  header: t('Walionunuliwa (kg)', 'Purchased (kg)'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'bKg',
+                  cell: ({ row }) => <span className="font-mono tabular-nums">{f(row.original.bKg)} kg</span>,
+                },
+                {
+                  id: 'bCost',
+                  header: t('Gharama ya Manunuzi', 'Purchase Cost'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'bCost',
+                  cell: ({ row }) => <span className="font-mono tabular-nums">{tzs(row.original.bCost)}</span>,
+                },
+                {
+                  id: 'sKg',
+                  header: t('Waliouzwa (kg)', 'Sold (kg)'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'sKg',
+                  cell: ({ row }) => <span className="font-mono tabular-nums">{f(row.original.sKg)} kg</span>,
+                },
+                {
+                  id: 'sRev',
+                  header: t('Mapato ya Mauzo', 'Sales Revenue'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'sRev',
+                  cell: ({ row }) => <span className="font-mono font-semibold tabular-nums">{tzs(row.original.sRev)}</span>,
+                },
+                {
+                  id: 'profit',
+                  header: t('Faida Ghafi', 'Gross Profit'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'profit',
+                  cell: ({ row }) => (
+                    <b className={`font-mono tabular-nums ${row.original.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                      {tzs(row.original.profit)}
+                    </b>
+                  ),
+                },
+                {
+                  id: 'margin',
+                  header: t('Asilimia %', 'Margin %'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'margin',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.margin >= 15 ? 'green' : row.original.margin >= 0 ? 'amber' : 'red'}>
+                      {row.original.margin.toFixed(1)}%
+                    </Badge>
+                  ),
+                },
+              ]}
+            />
           </div>
         </div>
       )}

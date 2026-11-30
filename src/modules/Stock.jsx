@@ -9,11 +9,12 @@ import {
   Truck,
   Package
 } from 'lucide-react'
-import { useS, landed } from '../store'
+import { useS, landed, normalizeGrade } from '../store'
 import { Modal, Field, Badge, FishPhoto, FISH_PHOTOS, TraceabilityModal, DetailModal, ViewBtn, f, tzs } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Stock({ go }) {
-  const { s, a, B, t, spLabel } = useS()
+  const { s, a, B, t, spLabel, gradeLabel } = useS()
   const [m, setM] = useState(null)
   const [selectedBatch, setSelectedBatch] = useState(null)
   const [viewStockRow, setViewStockRow] = useState(null)
@@ -28,18 +29,29 @@ export default function Stock({ go }) {
   const to = d.to && d.to !== W(bb || {}) ? d.to : s.wh.find(w => w !== W(bb || {}))
   const set = k => e => setD({ ...d, [k]: e.target.value })
 
-  const speciesRows = [
-    { sp: 'Nile Perch', grade: 'A' },
-    { sp: 'Nile Perch', grade: 'B' },
-    { sp: 'Tilapia', grade: 'A' },
-    { sp: 'Dagaa (Sardines)', grade: 'Standard' },
-    { sp: 'Catfish', grade: 'A' }
-  ].map(spec => {
-    const batches = s.batches.filter(b => b.sp === spec.sp && b.grade === spec.grade)
+  const baseSpecs = [
+    { sp: 'Nile Perch', grade: 'Large' },
+    { sp: 'Nile Perch', grade: 'Medium' },
+    { sp: 'Tilapia', grade: 'Large' },
+    { sp: 'Dagaa (Sardines)', grade: 'Medium' },
+    { sp: 'Catfish', grade: 'Large' }
+  ]
+  const seenSpecs = new Set(baseSpecs.map(x => `${x.sp}|${x.grade}`))
+  ;(s.batches || []).forEach(b => {
+    const g = normalizeGrade(b.grade || 'Large')
+    const k = `${b.sp}|${g}`
+    if (!seenSpecs.has(k)) {
+      seenSpecs.add(k)
+      baseSpecs.push({ sp: b.sp, grade: g })
+    }
+  })
+
+  const speciesRows = baseSpecs.map(spec => {
+    const batches = s.batches.filter(b => b.sp === spec.sp && normalizeGrade(b.grade || 'Large') === spec.grade)
     const received = batches.reduce((acc, b) => acc + b.kg, 0)
     const available = batches.filter(b => b.st === 'accepted').reduce((acc, b) => acc + b.rem, 0)
     const sold = s.sales
-      .filter(x => x.sp === spec.sp && x.grade === spec.grade)
+      .filter(x => x.sp === spec.sp && normalizeGrade(x.grade || 'Large') === spec.grade)
       .reduce((acc, x) => acc + x.kg, 0)
     const avgPrice = batches.length ? Math.round(batches.reduce((acc, b) => acc + b.price, 0) / batches.length) : 7000
     const valuation = available * avgPrice
@@ -106,10 +118,10 @@ export default function Stock({ go }) {
               <Package size={19} />
             </div>
             <div className="min-w-0">
-              <b className="text-[15.5px] font-extrabold text-slate-900 block truncate tabular-nums">
+              <b className="text-[15.5px] font-extrabold text-slate-900 block tabular-nums">
                 {f(totalAvailable)} kg
               </b>
-              <span className="text-[11px] font-semibold text-slate-500 block truncate">
+              <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                 {t('Stoo Iliyopo', 'Available Stock')}
               </span>
             </div>
@@ -120,10 +132,10 @@ export default function Stock({ go }) {
               <Warehouse size={19} />
             </div>
             <div className="min-w-0">
-              <b className="text-[15.5px] font-extrabold text-slate-900 block truncate tabular-nums">
+              <b className="text-[15.5px] font-extrabold text-slate-900 block tabular-nums">
                 {s.wh.length}
               </b>
-              <span className="text-[11px] font-semibold text-slate-500 block truncate">
+              <span className="text-[11px] font-semibold text-slate-500 block leading-tight break-words">
                 {t('Vyumba Baridi', 'Warehouses')}
               </span>
             </div>
@@ -143,8 +155,8 @@ export default function Stock({ go }) {
         {tab === 'live' ? (
           <div className="mobile-card p-0 overflow-hidden">
             <div className="grid grid-cols-12 px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
-              <span className="col-span-6">{t('Aina ya Samaki', 'Fish Type')}</span>
-              <span className="col-span-2 text-center">{t('Daraja', 'Grade')}</span>
+              <span className="col-span-5">{t('Aina ya Samaki', 'Fish Type')}</span>
+              <span className="col-span-3 text-center">{t('Daraja', 'Grade')}</span>
               <span className="col-span-4 text-right">{t('Iliyopo', 'Available')}</span>
             </div>
             <div className="divide-y divide-slate-100">
@@ -155,12 +167,12 @@ export default function Stock({ go }) {
                   onClick={() => setViewStockRow(row)}
                   className="w-full grid grid-cols-12 items-center px-3.5 py-3 text-left hover:bg-slate-50 active:bg-slate-100 transition"
                 >
-                  <div className="col-span-6 flex items-center gap-2.5 min-w-0">
-                    <FishPhoto sp={row.sp} size={36} />
-                    <span className="text-xs font-bold text-slate-900 truncate">{spLabel(row.sp)}</span>
+                  <div className="col-span-5 flex items-center gap-2 min-w-0">
+                    <FishPhoto sp={row.sp} size={34} />
+                    <span className="text-xs font-bold text-slate-900 leading-tight break-words">{spLabel(row.sp)}</span>
                   </div>
-                  <div className="col-span-2 text-center">
-                    <span className="text-xs font-bold text-slate-700">{row.grade === 'Standard' ? 'Std' : row.grade}</span>
+                  <div className="col-span-3 text-center">
+                    <span className="text-xs font-bold text-slate-700">{gradeLabel(row.grade)}</span>
                   </div>
                   <div className="col-span-4 flex items-center justify-end gap-1.5">
                     <b className="text-xs font-mono font-bold text-slate-900">{f(row.available)} kg</b>
@@ -189,16 +201,16 @@ export default function Stock({ go }) {
                   <div className="flex items-center gap-3 min-w-0">
                     <FishPhoto sp={b.sp} size={44} />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-mono font-bold">
                           {b.no}
                         </span>
-                        <span className="text-[11px] font-semibold text-slate-500 truncate">{W(b)}</span>
+                        <span className="text-[11px] font-semibold text-slate-500 break-words">{W(b)}</span>
                       </div>
-                      <b className="text-xs font-bold text-slate-900 block truncate mt-0.5">
-                        {spLabel(b.sp)} – {t('Daraja', 'Grade')} {b.grade}
+                      <b className="text-xs font-bold text-slate-900 block leading-snug break-words mt-0.5">
+                        {spLabel(b.sp)} – {t('Daraja', 'Grade')}: {gradeLabel(b.grade)}
                       </b>
-                      <span className="text-[11px] text-slate-500 block truncate">
+                      <span className="text-[11px] text-slate-500 block leading-snug break-words">
                         {supObj?.name || b.sup} · {b.site}
                       </span>
                     </div>
@@ -311,8 +323,8 @@ export default function Stock({ go }) {
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FishPhoto sp={row.sp} size={40} />
                       <div className="min-w-0">
-                        <b className="text-sm text-slate-900 block truncate">{spLabel(row.sp)}</b>
-                        <span className="text-[11px] font-semibold text-blue-800">{t('Daraja', 'Grade')} {row.grade}</span>
+                        <b className="text-sm text-slate-900 block leading-snug break-words">{spLabel(row.sp)}</b>
+                        <span className="text-[11px] font-semibold text-blue-800">{t('Daraja', 'Grade')}: {gradeLabel(row.grade)}</span>
                       </div>
                     </div>
                     <Badge variant={row.available > 0 ? 'green' : 'neutral'}>
@@ -344,44 +356,95 @@ export default function Stock({ go }) {
               ))}
             </div>
 
-            <div className="hidden md:block data-table-wrap border-0 rounded-none">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Aina ya Samaki', 'Fish Species')}</th>
-                    <th>{t('Daraja', 'Grade')}</th>
-                    <th>{t('Waliopokelewa (Jumla)', 'Received (Total)')}</th>
-                    <th>{t('Waliouzwa Viwandani', 'Sold to Factories')}</th>
-                    <th>{t('Waliopo Stoo Sasa', 'Available On Hand')}</th>
-                    <th>{t('Thamani', 'Est. Value')}</th>
-                    <th>{t('Hali', 'Status')}</th>
-                    <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {speciesRows.map(row => (
-                    <tr key={`${row.sp}-${row.grade}`}>
-                      <td>
-                        <div className="flex items-center gap-2.5">
-                          <FishPhoto sp={row.sp} size={36} />
-                          <b className="text-slate-900">{spLabel(row.sp)}</b>
-                        </div>
-                      </td>
-                      <td><Badge variant="blue">{t('Daraja', 'Grade')} {row.grade}</Badge></td>
-                      <td><span className="font-mono text-slate-700">{f(row.received)} kg</span></td>
-                      <td><span className="font-mono text-slate-700">{f(row.sold)} kg</span></td>
-                      <td><b className="font-mono text-emerald-700 text-sm">{f(row.available)} kg</b></td>
-                      <td><b className="font-mono text-slate-900">{tzs(row.valuation)}</b></td>
-                      <td>
-                        <Badge variant={row.available > 0 ? 'green' : 'neutral'}>
-                          {row.available > 0 ? t('Ipo Stoo', 'In Stock') : t('Imeisha', 'Depleted')}
-                        </Badge>
-                      </td>
-                      <td className="text-right"><ViewBtn onClick={() => setViewStockRow(row)} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="hidden md:block p-3 bg-slate-50/30">
+              <DataTable
+                data={speciesRows}
+                getRowId={r => `${r.sp}-${r.grade}`}
+                filterTitle={t('Vichujio vya Stoo', 'Filters')}
+                filterSubtitle={t('Chuja samaki kwa aina, daraja na upatikanaji', 'Search and filter cold room inventory')}
+                searchPlaceholder={t('Tafuta aina ya samaki au daraja...', 'Search species or grade...')}
+                searchAccessor={r => `${spLabel(r.sp)} ${gradeLabel(r.grade)}`}
+                filters={[
+                  {
+                    key: 'grade',
+                    label: t('Daraja Zote', 'All Grades'),
+                    options: ['Large', 'Medium', 'Small'].map(g => ({ value: g, label: gradeLabel(g) })),
+                  },
+                  {
+                    key: 'status',
+                    label: t('Hali Zote', 'All Status'),
+                    accessor: r => (r.available > 0 ? 'in_stock' : 'depleted'),
+                    options: [
+                      { value: 'in_stock', label: t('Ipo Stoo', 'In Stock') },
+                      { value: 'depleted', label: t('Imeisha', 'Depleted') },
+                    ],
+                  },
+                ]}
+                onRowClick={row => setViewStockRow(row)}
+                columns={[
+                  {
+                    id: 'species',
+                    header: t('Aina ya Samaki', 'Fish Species'),
+                    accessorFn: r => spLabel(r.sp),
+                    cell: ({ row }) => (
+                      <div className="flex items-center gap-2.5">
+                        <FishPhoto sp={row.original.sp} size={36} />
+                        <b className="text-slate-900">{spLabel(row.original.sp)}</b>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'grade',
+                    header: t('Daraja', 'Grade'),
+                    accessorKey: 'grade',
+                    cell: ({ row }) => <Badge variant="blue">{t('Daraja', 'Grade')}: {gradeLabel(row.original.grade)}</Badge>,
+                  },
+                  {
+                    id: 'received',
+                    header: t('Waliopokelewa (Jumla)', 'Received (Total)'),
+                    accessorKey: 'received',
+                    cell: ({ row }) => <span className="font-mono text-slate-700">{f(row.original.received)} kg</span>,
+                  },
+                  {
+                    id: 'sold',
+                    header: t('Waliouzwa Viwandani', 'Sold to Factories'),
+                    accessorKey: 'sold',
+                    cell: ({ row }) => <span className="font-mono text-slate-700">{f(row.original.sold)} kg</span>,
+                  },
+                  {
+                    id: 'available',
+                    header: t('Waliopo Stoo Sasa', 'Available On Hand'),
+                    accessorKey: 'available',
+                    cell: ({ row }) => <b className="font-mono text-emerald-700 text-sm">{f(row.original.available)} kg</b>,
+                  },
+                  {
+                    id: 'valuation',
+                    header: t('Thamani', 'Est. Value'),
+                    accessorKey: 'valuation',
+                    cell: ({ row }) => <b className="font-mono text-slate-900">{tzs(row.original.valuation)}</b>,
+                  },
+                  {
+                    id: 'status',
+                    header: t('Hali', 'Status'),
+                    accessorFn: r => (r.available > 0 ? 'In Stock' : 'Depleted'),
+                    cell: ({ row }) => (
+                      <Badge variant={row.original.available > 0 ? 'green' : 'neutral'}>
+                        {row.original.available > 0 ? t('Ipo Stoo', 'In Stock') : t('Imeisha', 'Depleted')}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    id: 'actions',
+                    header: t('Vitendo', 'Actions'),
+                    meta: { align: 'right' },
+                    cell: ({ row }) => (
+                      <div className="flex justify-end">
+                        <TableViewBtn onClick={() => setViewStockRow(row.original)} />
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             </div>
           </div>
         ) : (
@@ -397,8 +460,8 @@ export default function Stock({ go }) {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <FishPhoto sp={b.sp} size={38} />
                         <div className="min-w-0">
-                          <b className="text-sm text-slate-900 block truncate">{spLabel(b.sp)} · {t('Daraja', 'Grade')} {b.grade}</b>
-                          <span className="text-[11px] font-mono text-blue-700 block truncate">{b.no} · {b.site}</span>
+                          <b className="text-sm text-slate-900 block leading-snug break-words">{spLabel(b.sp)} · {t('Daraja', 'Grade')}: {gradeLabel(b.grade)}</b>
+                          <span className="text-[11px] font-mono text-blue-700 block break-words">{b.no} · {b.site}</span>
                         </div>
                       </div>
                       <Badge variant={b.rem > 0 ? 'green' : 'neutral'}>{f(b.rem)} kg</Badge>
@@ -406,8 +469,8 @@ export default function Stock({ go }) {
                     <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
                       <div>
                         <span className="text-[10px] text-slate-500 block">{t('Mvuvi & Ghala', 'Supplier & Room')}</span>
-                        <b className="text-slate-800 block truncate">{supObj?.name || b.sup}</b>
-                        <span className="text-[10.5px] text-slate-500 block truncate">{W(b)}</span>
+                        <b className="text-slate-800 block break-words">{supObj?.name || b.sup}</b>
+                        <span className="text-[10.5px] text-slate-500 block break-words">{W(b)}</span>
                       </div>
                       <div className="text-right">
                         <span className="text-[10px] text-slate-500 block">{t('Salio / Gharama', 'Balance / Cost')}</span>
@@ -426,70 +489,110 @@ export default function Stock({ go }) {
               })}
             </div>
 
-            <div className="hidden md:block data-table-wrap border-0 rounded-none">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Namba ya Mzigo', 'Batch Number')}</th>
-                    <th>{t('Samaki & Daraja', 'Species & Grade')}</th>
-                    <th>{t('Mwalo & Mvuvi', 'Origin & Supplier')}</th>
-                    <th>{t('Chumba cha Baridi', 'Cold Room')}</th>
-                    <th>{t('Salio la Stoo', 'Stock Balance')}</th>
-                    <th>{t('Gharama kwa Kilo', 'Landed Cost')}</th>
-                    <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...s.batches].reverse().map(b => {
-                    const supObj = s.suppliers.find(x => x.id === b.sup)
-                    const unitLanded = landed(s, b)
-                    return (
-                      <tr key={b.id}>
-                        <td>
-                          <b className="font-mono text-blue-700 block">{b.no}</b>
-                          <small className="text-slate-400 font-mono">{b.pur}</small>
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <FishPhoto sp={b.sp} size={30} />
-                            <div>
-                              <span className="font-semibold text-slate-900 block">{spLabel(b.sp)}</span>
-                              <small className="text-slate-500">{t('Daraja', 'Grade')} {b.grade}</small>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="text-slate-800 font-medium block">{supObj?.name || b.sup}</span>
-                          <small className="text-slate-400">{b.site}</small>
-                        </td>
-                        <td>
-                          <span className="text-xs text-slate-700 font-medium flex items-center gap-1">
-                            <Warehouse size={12} className="text-blue-600" /> {W(b)}
-                          </span>
-                        </td>
-                        <td>
+            <div className="hidden md:block p-3 bg-slate-50/30">
+              <DataTable
+                data={[...s.batches].reverse()}
+                filterTitle={t('Vichujio vya Mizigo', 'Filters')}
+                filterSubtitle={t('Tafuta mizigo iliyopo kwenye vyumba baridi', 'Search and filter active cold room batches')}
+                searchPlaceholder={t('Tafuta namba ya mzigo, samaki au mvuvi...', 'Search batch #, species, supplier...')}
+                searchAccessor={b => `${b.no} ${b.pur} ${spLabel(b.sp)} ${s.suppliers.find(x => x.id === b.sup)?.name || b.sup} ${W(b)}`}
+                filters={[
+                  {
+                    key: 'wh',
+                    label: t('Vyumba Vyote', 'All Cold Rooms'),
+                    accessor: b => W(b),
+                    options: s.wh || [],
+                  },
+                ]}
+                toggle={{
+                  label: t('Iliyobaki > 0 kg pekee', 'Available stock > 0 kg'),
+                  predicate: b => b.rem > 0,
+                }}
+                onRowClick={b => setSelectedBatch(b)}
+                columns={[
+                  {
+                    id: 'no',
+                    header: t('Namba ya Mzigo', 'Batch Number'),
+                    accessorKey: 'no',
+                    cell: ({ row }) => (
+                      <div className="flex flex-col">
+                        <TableCode onClick={() => setSelectedBatch(row.original)}>{row.original.no}</TableCode>
+                        <small className="text-slate-400 font-mono text-[11px]">{row.original.pur}</small>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'species',
+                    header: t('Samaki & Daraja', 'Species & Grade'),
+                    accessorFn: b => spLabel(b.sp),
+                    cell: ({ row }) => (
+                      <div className="flex items-center gap-2">
+                        <FishPhoto sp={row.original.sp} size={30} />
+                        <TableStack title={spLabel(row.original.sp)} sub={`${t('Daraja', 'Grade')}: ${gradeLabel(row.original.grade)}`} />
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'sup',
+                    header: t('Mwalo & Mvuvi', 'Origin & Supplier'),
+                    accessorFn: b => s.suppliers.find(x => x.id === b.sup)?.name || b.sup,
+                    cell: ({ row }) => (
+                      <TableStack title={s.suppliers.find(x => x.id === row.original.sup)?.name || row.original.sup} sub={row.original.site} />
+                    ),
+                  },
+                  {
+                    id: 'room',
+                    header: t('Chumba cha Baridi', 'Cold Room'),
+                    accessorFn: b => W(b),
+                    cell: ({ row }) => (
+                      <span className="text-xs text-slate-700 font-medium inline-flex items-center gap-1">
+                        <Warehouse size={12} className="text-blue-600 shrink-0" /> {W(row.original)}
+                      </span>
+                    ),
+                  },
+                  {
+                    id: 'rem',
+                    header: t('Salio la Stoo', 'Stock Balance'),
+                    accessorKey: 'rem',
+                    cell: ({ row }) => {
+                      const b = row.original
+                      return (
+                        <div>
                           <b className="font-mono text-slate-900 text-sm">{f(b.rem)} / {f(b.kg)} kg</b>
                           <div className="w-24 bg-slate-100 rounded-full h-1 mt-1 overflow-hidden">
                             <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${Math.round((b.rem / (b.kg || 1)) * 100)}%` }} />
                           </div>
-                        </td>
-                        <td>
-                          <b className="font-mono text-slate-900">{tzs(unitLanded)}/kg</b>
-                          <small className="text-slate-400 block font-mono">{t('Samaki', 'Fish')}: {tzs(b.price)}</small>
-                        </td>
-                        <td className="text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <ViewBtn onClick={() => setSelectedBatch(b)} />
-                            <button onClick={() => setTraceBatch(b)} className="btn-secondary text-xs px-2.5 py-1">
-                              <QrCode size={13} /> {t('Fuatilia & QR', 'Trace & QR')}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                        </div>
+                      )
+                    },
+                  },
+                  {
+                    id: 'landed',
+                    header: t('Gharama kwa Kilo', 'Landed Cost'),
+                    accessorFn: b => landed(s, b),
+                    cell: ({ row }) => {
+                      const b = row.original
+                      return <TableStack mono title={`${tzs(landed(s, b))}/kg`} sub={`${t('Samaki', 'Fish')}: ${tzs(b.price)}`} />
+                    },
+                  },
+                  {
+                    id: 'actions',
+                    header: t('Vitendo', 'Actions'),
+                    meta: { align: 'right' },
+                    cell: ({ row }) => {
+                      const b = row.original
+                      return (
+                        <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                          <TableViewBtn onClick={() => setSelectedBatch(b)} />
+                          <button type="button" onClick={() => setTraceBatch(b)} className="btn-secondary text-xs px-2.5 py-1">
+                            <QrCode size={13} /> {t('Fuatilia & QR', 'Trace & QR')}
+                          </button>
+                        </div>
+                      )
+                    },
+                  },
+                ]}
+              />
             </div>
           </div>
         )}
@@ -516,7 +619,7 @@ export default function Stock({ go }) {
                   {selectedBatch.no}
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900 mt-1.5 mb-0">
-                  {spLabel(selectedBatch.sp)} – {t('Daraja', 'Grade')} {selectedBatch.grade}
+                  {spLabel(selectedBatch.sp)} – {t('Daraja', 'Grade')}: {gradeLabel(selectedBatch.grade)}
                 </h3>
               </div>
 
@@ -587,13 +690,13 @@ export default function Stock({ go }) {
 
       {viewStockRow && (
         <DetailModal
-          title={`${t('Taarifa za Stoo:', 'Stock Details:')} ${spLabel(viewStockRow.sp)} (${t('Daraja', 'Grade')} ${viewStockRow.grade})`}
+          title={`${t('Taarifa za Stoo:', 'Stock Details:')} ${spLabel(viewStockRow.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewStockRow.grade)})`}
           subtitle={t('Muhtasari wa mizigo iliyopokelewa, iliyouzwa na iliyobaki stoo', 'Summary of received, sold, and available cold room inventory')}
           badge={<Badge variant={viewStockRow.available > 0 ? 'green' : 'neutral'}>{viewStockRow.available > 0 ? t('Ipo Stoo', 'In Stock') : t('Imeisha', 'Depleted')}</Badge>}
           onClose={() => setViewStockRow(null)}
           fields={[
             { label: t('Aina ya Samaki', 'Fish Species'), value: spLabel(viewStockRow.sp) },
-            { label: t('Daraja', 'Grade'), value: `${t('Daraja', 'Grade')} ${viewStockRow.grade}` },
+            { label: t('Daraja', 'Grade'), value: gradeLabel(viewStockRow.grade) },
             { label: t('Waliopokelewa (Jumla)', 'Total Received'), value: `${f(viewStockRow.received)} kg`, mono: true },
             { label: t('Waliouzwa Viwandani', 'Sold to Factories'), value: `${f(viewStockRow.sold)} kg`, mono: true },
             { label: t('Waliopo Stoo Sasa', 'Available On Hand'), value: `${f(viewStockRow.available)} kg`, mono: true, highlight: true },
@@ -616,7 +719,7 @@ export default function Stock({ go }) {
                 <select value={bid} onChange={set('b')} className="input-field font-mono">
                   {live.map(b => (
                     <option key={b.id} value={b.id}>
-                      {b.no} · {spLabel(b.sp)} ({t('Daraja', 'Grade')} {b.grade}) · {f(b.rem)} kg ({W(b)})
+                      {b.no} · {spLabel(b.sp)} ({t('Daraja', 'Grade')}: {gradeLabel(b.grade)}) · {f(b.rem)} kg ({W(b)})
                     </option>
                   ))}
                 </select>

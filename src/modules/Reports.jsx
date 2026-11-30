@@ -18,10 +18,11 @@ import {
   Trash2
 } from 'lucide-react'
 import { useS, refLabel } from '../store'
-import { Field, DetailModal, ViewBtn, f, tzs, fmtT, atOf } from '../ui'
+import { Field, DetailModal, f, tzs, fmtT, atOf } from '../ui'
+import DataTable, { TableCode, TableViewBtn } from '../components/DataTable'
 
 export default function Reports() {
-  const { s, t, spLabel } = useS()
+  const { s, t, spLabel, gradeLabel } = useS()
   const [tab, setTab] = useState('Purchases')
   const [period, setPeriod] = useState('Month') // 'Month' | '3Months' | 'Custom' | 'All'
   const [fr, setFr] = useState('')
@@ -138,7 +139,7 @@ export default function Reports() {
       fmtT(atOf(b)),
       b.pur,
       nm(b.sup),
-      `${spLabel(b.sp)} (${b.grade})`,
+      `${spLabel(b.sp)} (${gradeLabel(b.grade)})`,
       f(b.kg),
       f(b.price),
       f(b.kg * b.price),
@@ -161,7 +162,7 @@ export default function Reports() {
     rows = filteredBatches.map(b => [
       b.no,
       spLabel(b.sp),
-      `${t('Daraja', 'Grade')} ${b.grade}`,
+      `${t('Daraja', 'Grade')}: ${gradeLabel(b.grade)}`,
       b.wh || s.wh[0],
       f(b.kg),
       f(b.rej || 0),
@@ -189,7 +190,7 @@ export default function Reports() {
         fmtT(x.at || x.date + 'T00:00'),
         x.no,
         cusName,
-        `${spLabel(x.sp)} (${x.grade})`,
+        `${spLabel(x.sp)} (${gradeLabel(x.grade)})`,
         f(x.kg),
         f(x.price),
         f(x.kg * x.price),
@@ -354,7 +355,7 @@ export default function Reports() {
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
                     <Icon size={17} />
                   </div>
-                  <span className="text-xs font-bold text-slate-700 truncate">{item.label}</span>
+                  <span className="text-xs font-bold text-slate-700 leading-snug break-words">{item.label}</span>
                 </div>
                 <b className="text-sm font-mono font-extrabold text-slate-900 shrink-0 tabular-nums">{item.value}</b>
               </div>
@@ -435,9 +436,9 @@ export default function Reports() {
             className="mobile-card w-full flex items-center justify-between gap-3 text-left"
           >
             <div className="min-w-0">
-              <b className="text-xs font-mono text-[#052d56] block truncate">{row[1] || row[0]}</b>
-              <span className="text-xs font-bold text-slate-900 block truncate">{row[2] || row[3]}</span>
-              <span className="text-[11px] text-slate-500 block truncate">{row[0]} · {row[3]}</span>
+              <b className="text-xs font-mono text-[#052d56] block break-words">{row[1] || row[0]}</b>
+              <span className="text-xs font-bold text-slate-900 block leading-snug break-words">{row[2] || row[3]}</span>
+              <span className="text-[11px] text-slate-500 block leading-snug break-words">{row[0]} · {row[3]}</span>
             </div>
             <div className="text-right shrink-0">
               <b className="text-xs font-mono font-bold text-slate-900 block">{row[4]}</b>
@@ -462,35 +463,63 @@ export default function Reports() {
             <FileSpreadsheet size={14} /> {t('Pakua Jedwali (CSV)', 'Download spreadsheet')}
           </button>
         </div>
-        <div className="data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                {headers.map(h => <th key={h}>{h}</th>)}
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr key={idx}>
-                  {row.map((cell, cIdx) => (
-                    <td key={cIdx} className={cIdx >= 4 && cIdx <= 6 ? 'font-mono' : ''}>{cell}</td>
-                  ))}
-                  <td className="text-right"><ViewBtn onClick={() => setViewRow(row)} /></td>
-                </tr>
-              ))}
-            </tbody>
-            {footers.length > 0 && (
-              <tfoot>
+        <div className="p-3 bg-slate-50/30">
+          <DataTable
+            key={tab}
+            data={rows.map((cells, _idx) => ({ _idx, _cells: cells }))}
+            getRowId={r => `${tab}-${r._idx}`}
+            filterTitle={tabLabel(tab)}
+            filterSubtitle={t('Chuja rekodi za ripoti kwa neno kuu au tarehe', 'Search or sort records within this dataset')}
+            searchPlaceholder={t('Tafuta kwenye ripoti hii...', 'Search within this report...')}
+            searchAccessor={r => r._cells.join(' ')}
+            dateAccessor={r => r._cells[0]}
+            dateLabel={t('Tarehe', 'Date')}
+            onRowClick={r => setViewRow(r._cells)}
+            emptyText={t('Hakuna rekodi kwa kipindi hiki.', 'No records for this period.')}
+            columns={headers
+              .map((h, cIdx) => ({
+                id: `col-${cIdx}`,
+                header: h,
+                accessorFn: r => r._cells[cIdx] ?? '',
+                meta: { align: cIdx >= 4 && cIdx <= 6 ? 'right' : 'left', nowrap: cIdx <= 1 || (cIdx >= 4 && cIdx <= 6) },
+                cell: ({ row }) => {
+                  const val = row.original._cells[cIdx]
+                  if (cIdx === 1) {
+                    return <TableCode onClick={() => setViewRow(row.original._cells)}>{val}</TableCode>
+                  }
+                  return (
+                    <span className={cIdx >= 4 && cIdx <= 6 ? 'font-mono font-semibold text-slate-900 tabular-nums' : 'text-slate-700'}>
+                      {val}
+                    </span>
+                  )
+                },
+              }))
+              .concat([
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => <TableViewBtn onClick={() => setViewRow(row.original._cells)} />,
+                },
+              ])}
+            footer={
+              footers.length > 0 ? (
                 <tr className="bg-slate-100 font-bold border-t-2 border-slate-300">
+                  <td />
                   {footers.map((foot, fIdx) => (
-                    <td key={fIdx} className="font-mono text-slate-900 py-3">{foot}</td>
+                    <td
+                      key={fIdx}
+                      className={`font-mono text-slate-900 py-3 px-3 ${fIdx >= 4 && fIdx <= 6 ? 'text-right tabular-nums' : ''}`}
+                    >
+                      {foot}
+                    </td>
                   ))}
                   <td />
                 </tr>
-              </tfoot>
-            )}
-          </table>
+              ) : null
+            }
+          />
         </div>
       </div>
 

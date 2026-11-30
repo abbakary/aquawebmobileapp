@@ -40,7 +40,10 @@ import {
   getOpenBoatIncidents
 } from '../store'
 
-const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
+const GOOGLE_MAPS_API_KEY =
+  import.meta.env.VITE_GOOGLE_MAPS_API_KEY ||
+  (typeof __GOOGLE_MAPS_API_KEY__ !== 'undefined' ? __GOOGLE_MAPS_API_KEY__ : '') ||
+  ''
 
 const LAKE_VICTORIA_CENTER = { lat: -2.06, lng: 32.84 }
 
@@ -340,10 +343,10 @@ export default function FleetMap({
             <Navigation size={15} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 m-0 truncate">
+            <h3 className="text-sm font-bold text-slate-900 m-0 leading-tight break-words">
               {t('Ramani Mubashara · Ziwa Victoria', 'Live Lake Victoria Boat Finder')}
             </h3>
-            <p className="text-[11px] text-slate-500 m-0 truncate">
+            <p className="text-[11px] text-slate-500 m-0 leading-snug break-words">
               {counts.live} {t('mubashara', 'live')} · {counts.alerts} {t('tahadhari', 'alerts')} · {counts.stale} {t('zamani/hafifu', 'stale/offline')}
             </p>
           </div>
@@ -638,7 +641,7 @@ export default function FleetMap({
                           <span className="font-mono text-[11px] font-extrabold">{item.boat.code}</span>
                           {item.hasAlert && <span className="text-[9px] font-bold px-1 rounded bg-rose-500 text-white">SOS</span>}
                         </div>
-                        <div className={`text-[11px] font-semibold truncate mt-0.5 ${isSel ? 'text-slate-700' : 'text-sky-100'}`}>
+                        <div className={`text-[11px] font-semibold leading-snug break-words mt-0.5 ${isSel ? 'text-slate-700' : 'text-sky-100'}`}>
                           {item.boat.name}
                         </div>
                         <div className={`font-mono text-[10px] mt-0.5 ${isSel ? 'text-slate-500' : 'text-sky-200/75'}`}>
@@ -733,7 +736,7 @@ export default function FleetMap({
                     <span className="font-mono text-[11px] font-extrabold text-[#052d56]">
                       {activeSelection.boat.code}
                     </span>
-                    <span className="text-xs font-bold text-slate-900 truncate">
+                    <span className="text-xs font-bold text-slate-900 leading-tight break-words">
                       {activeSelection.boat.name}
                     </span>
                   </div>
@@ -803,7 +806,7 @@ export default function FleetMap({
                       <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded-md bg-[#052d56] text-white">
                         {activeSelection.boat.code || activeSelection.boat.regNo}
                       </span>
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 m-0 truncate">
+                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 m-0 leading-snug break-words">
                         {activeSelection.boat.name}
                       </h4>
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${stateColors[activeSelection.freshness.state].bg} ${stateColors[activeSelection.freshness.state].text}`}>
@@ -874,22 +877,22 @@ export default function FleetMap({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 text-xs">
                   <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0">
                     <span className="text-[10px] text-slate-500 block">{t('Eneo la Mwisho', 'Last GPS')}</span>
-                    <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums truncate">
+                    <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums leading-tight break-words">
                       {activeSelection.latestLoc
                         ? `${activeSelection.latestLoc.lat.toFixed(4)}, ${activeSelection.latestLoc.lng.toFixed(4)}`
                         : t('Hakuna GPS', 'No GPS')}
                     </b>
-                    <span className="text-[10px] text-slate-500 block truncate">
+                    <span className="text-[10px] text-slate-500 block leading-tight break-words">
                       {activeSelection.latestLoc ? `±${activeSelection.latestLoc.accuracyM}m · ${activeSelection.latestLoc.source}` : '—'}
                     </span>
                   </div>
 
                   <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0">
                     <span className="text-[10px] text-slate-500 block">{t('Mafuta & Safari', 'Fuel & Trip')}</span>
-                    <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums truncate">
+                    <b className="font-mono text-slate-900 text-[11.5px] block mt-0.5 tabular-nums leading-tight break-words">
                       {activeSelection.boat.estimatedFuelL ?? 0}L / {activeSelection.boat.fuelTankCapacityL || 120}L
                     </b>
-                    <span className="text-[10px] text-slate-500 block truncate">
+                    <span className="text-[10px] text-slate-500 block leading-tight break-words">
                       {activeSelection.activeTrip ? activeSelection.activeTrip.tripNo : t('Imepaki gati', 'Docked')}
                     </span>
                   </div>
@@ -922,7 +925,7 @@ export default function FleetMap({
                           {t(activeSelection.freshness.labelSw, activeSelection.freshness.labelEn)}
                         </span>
                       </div>
-                      <h4 className="text-base font-extrabold text-slate-900 mt-1.5 mb-0 truncate">
+                      <h4 className="text-base font-extrabold text-slate-900 mt-1.5 mb-0 leading-snug break-words">
                         {activeSelection.boat.name}
                       </h4>
                       <p className="text-xs text-slate-500 m-0 mt-0.5">
@@ -958,7 +961,7 @@ export default function FleetMap({
                           ? `${activeSelection.latestLoc.lat.toFixed(4)}, ${activeSelection.latestLoc.lng.toFixed(4)}`
                           : t('Hakuna GPS', 'No GPS')}
                       </b>
-                      <span className="text-[10px] text-slate-500 block truncate">
+                      <span className="text-[10px] text-slate-500 block leading-tight break-words">
                         {activeSelection.latestLoc ? `±${activeSelection.latestLoc.accuracyM}m · ${activeSelection.latestLoc.source}` : '—'}
                       </span>
                     </div>
@@ -968,7 +971,7 @@ export default function FleetMap({
                       <b className="font-mono text-slate-900 text-xs block mt-0.5 tabular-nums">
                         {activeSelection.boat.estimatedFuelL ?? 0}L / {activeSelection.boat.fuelTankCapacityL || 120}L
                       </b>
-                      <span className="text-[10px] text-slate-500 block truncate">
+                      <span className="text-[10px] text-slate-500 block leading-tight break-words">
                         {activeSelection.activeTrip ? activeSelection.activeTrip.tripNo : t('Imepaki gati', 'Docked')}
                       </span>
                     </div>
@@ -1073,7 +1076,7 @@ export default function FleetMap({
                 }`}
               />
               <span className="font-mono text-xs font-bold">{item.boat.code || item.boat.regNo}</span>
-              <span className={`text-[11px] truncate max-w-[110px] ${isSel ? 'text-sky-100' : 'text-slate-500'}`}>
+              <span className={`text-[11px] leading-tight ${isSel ? 'text-sky-100' : 'text-slate-500'}`}>
                 {item.boat.status}
               </span>
             </button>

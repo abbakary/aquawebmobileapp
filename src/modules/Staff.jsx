@@ -17,7 +17,8 @@ import {
   KeyRound
 } from 'lucide-react'
 import { useS, ROLES, isVesselUser } from '../store'
-import { Modal, Field, Badge, DetailModal, ViewBtn, tzs } from '../ui'
+import { Modal, Field, Badge, DetailModal, tzs } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 const MOD_LABELS = {
   home: ['Nyumbani', 'Home'],
@@ -599,7 +600,7 @@ export default function Staff() {
         </div>
 
         {tab !== 'roles' && (
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-64 md:hidden">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
@@ -644,10 +645,10 @@ export default function Staff() {
                           .toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <b className="text-sm text-slate-900 block truncate">
+                        <b className="text-sm text-slate-900 block leading-snug break-words">
                           {u.name} {u.id === me?.id && <span className="text-blue-700 text-xs">{t('(Wewe)', '(You)')}</span>}
                         </b>
-                        <span className="text-[11px] text-slate-500 font-mono block truncate">
+                        <span className="text-[11px] text-slate-500 font-mono block leading-snug break-words">
                           @{u.username}{u.phone ? ` · ${u.phone}` : ''}
                         </span>
                       </div>
@@ -669,7 +670,7 @@ export default function Staff() {
                           </span>
                         )}
                       </div>
-                      <span className="block text-[11px] text-slate-500 truncate">
+                      <span className="block text-[11px] text-slate-500 leading-snug break-words">
                         {boatName ? `${boatName} · ${branchName}` : branchName}
                       </span>
                     </div>
@@ -724,118 +725,185 @@ export default function Staff() {
           </div>
 
           {/* Desktop Employee Table */}
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Mfanyakazi / Mvuvi', 'Account Holder')}</th>
-                  <th>{t('Wadhifa', 'Role')}</th>
-                  <th>{t('Boti / Mtumbwi', 'Assigned Boat')}</th>
-                  <th>{t('Tawi', 'Branch')}</th>
-                  <th>{t('Mshahara / Mwezi', 'Monthly Salary')}</th>
-                  <th>{t('Hali', 'Status')}</th>
-                  <th className="text-right">{t('Vitendo', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStaff.map(u => {
-                  const assignedBoat = u.assignedBoatId ? boats.find(b => b.id === u.assignedBoatId) : null
-                  const boatCode = assignedBoat?.code || u.assignedBoatCode || ''
-                  const boatName = assignedBoat?.name || u.assignedBoatName || ''
-                  const branchName =
+          <div className="hidden md:block">
+            <DataTable
+              data={filteredStaff}
+              getRowId={r => r.id}
+              filterTitle={t('Orodha ya Wafanyakazi & Wavuvi', 'Staff & Vessel Accounts')}
+              filterSubtitle={t('Chuja wafanyakazi na manahodha kwa jina, wadhifa au tawi', 'Search and filter employees, captains, and vessel accounts')}
+              searchPlaceholder={t('Tafuta jina, boti, simu au username...', 'Search name, boat, phone, or username...')}
+              searchAccessor={u => `${u.name || ''} ${u.username || ''} ${u.role || ''} ${u.phone || ''} ${u.assignedBoatCode || ''} ${u.assignedBoatName || ''}`}
+              filters={[
+                {
+                  key: 'role',
+                  label: t('Wadhifa', 'Role'),
+                  allLabel: t('Nyadhifa Zote', 'All Roles'),
+                  accessor: u => u.role,
+                },
+                {
+                  key: 'status',
+                  label: t('Hali', 'Status'),
+                  allLabel: t('Hali Zote', 'All Status'),
+                  accessor: u => (u.active !== false ? t('Hai', 'Active') : t('Amezimwa', 'Disabled')),
+                },
+              ]}
+              columns={[
+                {
+                  id: 'name',
+                  header: t('Mfanyakazi / Mvuvi', 'Account Holder'),
+                  accessorFn: u => u.name,
+                  cell: ({ row }) => {
+                    const u = row.original
+                    const initials = (u.name || 'U')
+                      .split(' ')
+                      .slice(0, 2)
+                      .map(w => w[0])
+                      .join('')
+                      .toUpperCase()
+                    return (
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-8 h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 ${
+                          isVesselUser(u) ? 'bg-amber-600' : 'bg-blue-900'
+                        }`}>
+                          {initials}
+                        </div>
+                        <TableStack
+                          title={
+                            <span>
+                              {u.name} {u.id === me?.id && <span className="text-blue-700 text-xs">{t('(Wewe)', '(You)')}</span>}
+                            </span>
+                          }
+                          sub={`@${u.username}${u.phone ? ` · ${u.phone}` : ''}`}
+                        />
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'role',
+                  header: t('Wadhifa', 'Role'),
+                  accessorKey: 'role',
+                  cell: ({ row }) => {
+                    const u = row.original
+                    return (
+                      <Badge variant={u.role === 'Owner' ? 'blue' : isVesselUser(u) ? 'amber' : 'neutral'}>
+                        {u.role}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'boat',
+                  header: t('Boti / Mtumbwi', 'Assigned Boat'),
+                  accessorFn: u => {
+                    const assignedBoat = u.assignedBoatId ? boats.find(b => b.id === u.assignedBoatId) : null
+                    const boatCode = assignedBoat?.code || u.assignedBoatCode || ''
+                    const boatName = assignedBoat?.name || u.assignedBoatName || ''
+                    return boatCode ? `${boatCode} ${boatName}` : t('Kituo / Nchi Kavu', 'Shore / HQ')
+                  },
+                  cell: ({ row }) => {
+                    const u = row.original
+                    const assignedBoat = u.assignedBoatId ? boats.find(b => b.id === u.assignedBoatId) : null
+                    const boatCode = assignedBoat?.code || u.assignedBoatCode || ''
+                    const boatName = assignedBoat?.name || u.assignedBoatName || ''
+                    return boatCode ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                        <Ship size={12} /> {boatCode} · {boatName}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-400">{t('Kituo / Nchi Kavu', 'Shore / HQ')}</span>
+                    )
+                  },
+                },
+                {
+                  id: 'branch',
+                  header: t('Tawi', 'Branch'),
+                  accessorFn: u =>
                     u.branch && u.branch !== 'all'
                       ? T.branches.find(b => b.id === u.branch)?.name || u.branch
-                      : t('Matawi Yote (HQ)', 'All Branches (HQ)')
-                  const isAct = u.active !== false
-                  return (
-                    <tr key={u.id}>
-                      <td>
-                        <div className="flex items-center gap-2.5">
-                          <div className={`w-9 h-9 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 ${
-                            isVesselUser(u) ? 'bg-amber-600' : 'bg-blue-900'
-                          }`}>
-                            {(u.name || 'U')
-                              .split(' ')
-                              .slice(0, 2)
-                              .map(w => w[0])
-                              .join('')
-                              .toUpperCase()}
-                          </div>
-                          <div>
-                            <b className="text-slate-900 block">
-                              {u.name} {u.id === me?.id && <span className="text-blue-700 text-xs">{t('(Wewe)', '(You)')}</span>}
-                            </b>
-                            <small className="text-slate-500 font-mono">
-                              @{u.username}{u.phone ? ` · ${u.phone}` : ''}
-                            </small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <Badge variant={u.role === 'Owner' ? 'blue' : isVesselUser(u) ? 'amber' : 'neutral'}>
-                          {u.role}
-                        </Badge>
-                      </td>
-                      <td>
-                        {boatCode ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
-                            <Ship size={12} /> {boatCode} · {boatName}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400">{t('Kituo / Nchi Kavu', 'Shore / HQ')}</span>
+                      : t('Matawi Yote (HQ)', 'All Branches (HQ)'),
+                  cell: ({ getValue }) => (
+                    <span className="text-xs text-slate-700 inline-flex items-center gap-1">
+                      <Building2 size={13} className="text-slate-400 shrink-0" /> {getValue()}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'salary',
+                  header: t('Mshahara / Mwezi', 'Monthly Salary'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorFn: u => u.salary || 0,
+                  cell: ({ getValue }) => <b className="font-mono text-slate-900 tabular-nums">{tzs(getValue())}</b>,
+                },
+                {
+                  id: 'status',
+                  header: t('Hali', 'Status'),
+                  accessorFn: u => (u.active !== false ? t('Hai', 'Active') : t('Amezimwa', 'Disabled')),
+                  cell: ({ row }) => {
+                    const isAct = row.original.active !== false
+                    return (
+                      <Badge variant={isAct ? 'green' : 'red'}>
+                        {isAct ? t('Hai', 'Active') : t('Amezimwa', 'Disabled')}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const u = row.original
+                    const assignedBoat = u.assignedBoatId ? boats.find(b => b.id === u.assignedBoatId) : null
+                    const boatCode = assignedBoat?.code || u.assignedBoatCode || ''
+                    const boatName = assignedBoat?.name || u.assignedBoatName || ''
+                    const branchName =
+                      u.branch && u.branch !== 'all'
+                        ? T.branches.find(b => b.id === u.branch)?.name || u.branch
+                        : t('Matawi Yote (HQ)', 'All Branches (HQ)')
+                    const isAct = u.active !== false
+                    return (
+                      <div className="flex items-center justify-end gap-1.5">
+                        <TableViewBtn onClick={() => setViewEmp({ ...u, branchName, boatLabel: boatCode ? `${boatCode} · ${boatName}` : '' })} />
+                        {canManage && isAct && (
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation()
+                              openPayForEmployee(u)
+                            }}
+                            className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
+                          >
+                            <DollarSign size={13} /> {t('Lipa', 'Pay')}
+                          </button>
                         )}
-                      </td>
-                      <td>
-                        <span className="text-xs text-slate-700 flex items-center gap-1">
-                          <Building2 size={13} className="text-slate-400" /> {branchName}
-                        </span>
-                      </td>
-                      <td>
-                        <b className="font-mono text-slate-900 tabular-nums">{tzs(u.salary || 0)}</b>
-                      </td>
-                      <td>
-                        <Badge variant={isAct ? 'green' : 'red'}>
-                          {isAct ? t('Hai', 'Active') : t('Amezimwa', 'Disabled')}
-                        </Badge>
-                      </td>
-                      <td className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <ViewBtn onClick={() => setViewEmp({ ...u, branchName, boatLabel: boatCode ? `${boatCode} · ${boatName}` : '' })} />
-                          {canManage && isAct && (
-                            <button
-                              type="button"
-                              onClick={() => openPayForEmployee(u)}
-                              className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
-                            >
-                              <DollarSign size={13} /> {t('Lipa', 'Pay')}
-                            </button>
-                          )}
-                          {canEdit(u) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSaveErr('')
-                                setEmpModal({
-                                  ...u,
-                                  salary: String(u.salary || 650000),
-                                  was: u.role,
-                                  pin: '',
-                                  assignedBoatId: u.assignedBoatId || '',
-                                  active: u.active !== false,
-                                })
-                              }}
-                              className="btn-secondary text-xs py-1 px-2.5"
-                            >
-                              <Edit3 size={13} /> {t('Hariri', 'Edit')}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                        {canEdit(u) && (
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation()
+                              setSaveErr('')
+                              setEmpModal({
+                                ...u,
+                                salary: String(u.salary || 650000),
+                                was: u.role,
+                                pin: '',
+                                assignedBoatId: u.assignedBoatId || '',
+                                active: u.active !== false,
+                              })
+                            }}
+                            className="btn-secondary text-xs py-1 px-2.5"
+                          >
+                            <Edit3 size={13} /> {t('Hariri', 'Edit')}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
         </>
       )}
@@ -843,7 +911,7 @@ export default function Staff() {
       {/* TAB 2: PAYROLL & PAYMENTS LEDGER */}
       {tab === 'payroll' && (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar">
             {['All', 'Mshahara', 'Posho', 'Advance'].map(tp => (
               <button
                 key={tp}
@@ -875,7 +943,7 @@ export default function Staff() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <b className="text-sm text-slate-900 block truncate">{p.staffName}</b>
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{p.staffName}</b>
                       <span className="font-mono text-[11px] text-blue-700 font-semibold">{p.no} · {p.date}</span>
                     </div>
                     <Badge variant={p.type === 'Mshahara' ? 'blue' : p.type === 'Posho' ? 'green' : 'amber'}>
@@ -897,57 +965,109 @@ export default function Staff() {
             )}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Risiti #', 'Voucher #')}</th>
-                  <th>{t('Mfanyakazi', 'Employee')}</th>
-                  <th>{t('Aina & Mwezi', 'Type & Month')}</th>
-                  <th>{t('Mshahara Ghafi', 'Gross')}</th>
-                  <th>{t('Makato', 'Deductions')}</th>
-                  <th>{t('Kiasi Halisi', 'Net Paid')}</th>
-                  <th>{t('Njia ya Malipo', 'Channel')}</th>
-                  <th className="text-right">{t('Payslip', 'Payslip')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPayments.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="text-center py-8 text-slate-400 text-xs">
-                      {t('Hakuna rekodi za malipo ya wafanyakazi bado.', 'No employee payment records yet.')}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredPayments.map(p => (
-                    <tr key={p.id}>
-                      <td>
-                        <b className="font-mono text-blue-700">{p.no}</b>
-                        <small className="block font-mono text-slate-400">{p.date}</small>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{p.staffName}</b>
-                        <small className="text-slate-500">{p.role}</small>
-                      </td>
-                      <td>
+          <div className="hidden md:block">
+            <DataTable
+              data={filteredPayments}
+              getRowId={r => r.id}
+              filterTitle={t('Daftari la Mishahara & Posho', 'Payroll & Allowance Ledger')}
+              filterSubtitle={t('Chuja risiti za mishahara kwa mfanyakazi, aina au tarehe', 'Filter payroll vouchers by employee, type, channel, or date')}
+              searchPlaceholder={t('Tafuta risiti #, mfanyakazi au maelezo...', 'Search voucher #, employee, or note...')}
+              searchAccessor={p => `${p.no} ${p.staffName} ${p.role} ${p.type} ${p.method} ${p.note || ''}`}
+              filters={[
+                {
+                  key: 'type',
+                  label: t('Aina', 'Type'),
+                  allLabel: t('Malipo Yote', 'All Types'),
+                  accessor: p => p.type,
+                },
+                {
+                  key: 'method',
+                  label: t('Njia', 'Channel'),
+                  allLabel: t('Njia Zote', 'All Channels'),
+                  accessor: p => p.method,
+                },
+              ]}
+              dateAccessor={p => p.date}
+              dateLabel={t('Tarehe', 'Date')}
+              onRowClick={p => setPayslip(p)}
+              emptyText={t('Hakuna rekodi za malipo ya wafanyakazi bado.', 'No employee payment records yet.')}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Risiti #', 'Voucher #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => {
+                    const p = row.original
+                    return (
+                      <div>
+                        <TableCode onClick={() => setPayslip(p)}>{p.no}</TableCode>
+                        <small className="block font-mono text-[11px] text-slate-400">{p.date}</small>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'staffName',
+                  header: t('Mfanyakazi', 'Employee'),
+                  accessorKey: 'staffName',
+                  cell: ({ row }) => <TableStack title={row.original.staffName} sub={row.original.role} />,
+                },
+                {
+                  id: 'type',
+                  header: t('Aina & Mwezi', 'Type & Month'),
+                  accessorKey: 'type',
+                  cell: ({ row }) => {
+                    const p = row.original
+                    return (
+                      <div>
                         <Badge variant={p.type === 'Mshahara' ? 'blue' : p.type === 'Posho' ? 'green' : 'amber'}>
                           {p.type}
                         </Badge>
-                        <small className="block font-mono text-slate-400 mt-0.5">{p.month}</small>
-                      </td>
-                      <td><span className="font-mono text-slate-700 tabular-nums">{tzs(p.gross)}</span></td>
-                      <td><span className="font-mono text-rose-600 tabular-nums">{p.deduction > 0 ? `-${tzs(p.deduction)}` : '-'}</span></td>
-                      <td><b className="font-mono text-emerald-700 tabular-nums">{tzs(p.net)}</b></td>
-                      <td>
-                        <span className="text-xs font-medium text-slate-700">{p.method}</span>
-                        {p.note && <small className="block text-slate-400 truncate max-w-[160px]">{p.note}</small>}
-                      </td>
-                      <td className="text-right"><ViewBtn onClick={() => setPayslip(p)} /></td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                        <small className="block font-mono text-[11px] text-slate-400 mt-0.5">{p.month}</small>
+                      </div>
+                    )
+                  },
+                },
+                {
+                  id: 'gross',
+                  header: t('Mshahara Ghafi', 'Gross'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'gross',
+                  cell: ({ row }) => <span className="font-mono text-slate-700 tabular-nums">{tzs(row.original.gross)}</span>,
+                },
+                {
+                  id: 'deduction',
+                  header: t('Makato', 'Deductions'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'deduction',
+                  cell: ({ row }) => (
+                    <span className="font-mono text-rose-600 tabular-nums">
+                      {row.original.deduction > 0 ? `-${tzs(row.original.deduction)}` : '-'}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'net',
+                  header: t('Kiasi Halisi', 'Net Paid'),
+                  meta: { align: 'right', nowrap: true },
+                  accessorKey: 'net',
+                  cell: ({ row }) => <b className="font-mono text-emerald-700 tabular-nums">{tzs(row.original.net)}</b>,
+                },
+                {
+                  id: 'method',
+                  header: t('Njia ya Malipo', 'Channel'),
+                  accessorKey: 'method',
+                  cell: ({ row }) => <TableStack title={row.original.method} sub={row.original.note || undefined} />,
+                },
+                {
+                  id: 'actions',
+                  header: t('Payslip', 'Payslip'),
+                  enableSorting: false,
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => <TableViewBtn label={t('Payslip', 'Payslip')} onClick={() => setPayslip(row.original)} />,
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -1373,36 +1493,46 @@ export default function Staff() {
               </Field>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
-              <div className="md:hidden divide-y divide-slate-100">
-                {activeStaff.map(u => (
-                  <div key={u.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
-                    <div className="min-w-0">
-                      <b className="text-slate-900 block truncate">{u.name}</b>
-                      <span className="text-slate-500">{u.role}</span>
-                    </div>
-                    <b className="font-mono text-slate-900 shrink-0 tabular-nums">{tzs(u.salary || 0)}</b>
+            <div className="md:hidden border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto divide-y divide-slate-100">
+              {activeStaff.map(u => (
+                <div key={u.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <b className="text-slate-900 block leading-snug break-words">{u.name}</b>
+                    <span className="text-slate-500">{u.role}</span>
                   </div>
-                ))}
-              </div>
-              <table className="hidden md:table data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Mfanyakazi', 'Employee')}</th>
-                    <th>{t('Wadhifa', 'Role')}</th>
-                    <th className="text-right">{t('Mshahara', 'Salary')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeStaff.map(u => (
-                    <tr key={u.id}>
-                      <td className="font-semibold text-slate-900">{u.name}</td>
-                      <td className="text-xs text-slate-500">{u.role}</td>
-                      <td className="text-right font-mono font-bold text-slate-900 tabular-nums">{tzs(u.salary || 0)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                  <b className="font-mono text-slate-900 shrink-0 tabular-nums">{tzs(u.salary || 0)}</b>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <DataTable
+                data={activeStaff}
+                getRowId={r => r.id}
+                showFilters={false}
+                compact
+                pageSize={5}
+                columns={[
+                  {
+                    id: 'name',
+                    header: t('Mfanyakazi', 'Employee'),
+                    accessorKey: 'name',
+                    cell: ({ row }) => <span className="font-semibold text-slate-900">{row.original.name}</span>,
+                  },
+                  {
+                    id: 'role',
+                    header: t('Wadhifa', 'Role'),
+                    accessorKey: 'role',
+                    cell: ({ row }) => <span className="text-xs text-slate-500">{row.original.role}</span>,
+                  },
+                  {
+                    id: 'salary',
+                    header: t('Mshahara', 'Salary'),
+                    meta: { align: 'right', nowrap: true },
+                    accessorFn: u => u.salary || 0,
+                    cell: ({ getValue }) => <span className="font-mono font-bold text-slate-900 tabular-nums">{tzs(getValue())}</span>,
+                  },
+                ]}
+              />
             </div>
 
             <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-2">

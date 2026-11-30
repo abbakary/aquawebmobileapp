@@ -13,9 +13,10 @@ import {
 import { useS } from '../store'
 import { useDevice } from '../device'
 import { Modal, Field, Badge, FishPhoto, DetailModal, ViewBtn, f, fmtT } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Quality() {
-  const { s, a, me, t, spLabel } = useS()
+  const { s, a, me, t, spLabel, gradeLabel } = useS()
   const { lowBandwidthMode } = useDevice()
   const [mTab, setMTab] = useState('pending')
   const [b, setB] = useState(null)
@@ -232,14 +233,14 @@ export default function Quality() {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <FishPhoto sp={x.sp} size={42} />
                           <div className="min-w-0">
-                            <b className="text-sm text-slate-900 block truncate">{spLabel(x.sp)} · {t('Daraja', 'Gr')} {x.grade}</b>
+                            <b className="text-sm text-slate-900 block leading-snug break-words">{spLabel(x.sp)} · {t('Daraja', 'Grade')}: {gradeLabel(x.grade)}</b>
                             <span className="text-[11px] font-mono text-blue-700 font-semibold">{x.no} · {x.pur}</span>
                           </div>
                         </div>
                         <Badge variant="amber">{f(x.kg)} kg</Badge>
                       </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2">
-                        <span className="truncate">{supObj?.name || x.sup}</span>
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-100 pt-2">
+                        <span className="break-words">{supObj?.name || x.sup}</span>
                         <span className="font-medium text-slate-700 shrink-0">{x.site}</span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -266,66 +267,80 @@ export default function Quality() {
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block data-table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t('Namba ya Mzigo', 'Batch Lot')}</th>
-                      <th>{t('Samaki & Daraja', 'Fish & Grade')}</th>
-                      <th>{t('Mvuvi / Mwalo', 'Supplier / Landing')}</th>
-                      <th>{t('Uzito Uliofika', 'Arrived Weight')}</th>
-                      <th className="text-right">{t('Kitendo', 'Action')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pend.map(x => {
-                      const supObj = s.suppliers.find(y => y.id === x.sup)
-                      return (
-                        <tr key={x.id}>
-                          <td>
-                            <b className="font-mono text-blue-700">{x.no}</b>
-                            <small className="block font-mono text-slate-400">{x.pur}</small>
-                          </td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              <FishPhoto sp={x.sp} size={32} />
-                              <div>
-                                <b className="text-slate-900 block">{spLabel(x.sp)}</b>
-                                <small className="text-slate-500">{t('Daraja', 'Grade')} {x.grade}</small>
-                              </div>
-                            </div>
-                          </td>
-                          <td>
-                            <span className="text-slate-800 font-medium block">{supObj?.name || x.sup}</span>
-                            <small className="text-slate-400">{x.site}</small>
-                          </td>
-                          <td>
-                            <b className="font-mono text-slate-900">{f(x.kg)} kg</b>
-                          </td>
-                          <td className="text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <ViewBtn onClick={() => setViewQc(x)} />
-                              <button
-                                onClick={() => {
-                                  setB(x)
-                                  setD({
-                                    acc: String(x.kg),
-                                    temp: '2.1',
-                                    reason: 'High core temperature',
-                                    checklist: { eyes: true, gills: true, flesh: true, smell: true }
-                                  })
-                                }}
-                                className="btn-primary text-xs bg-emerald-600 hover:bg-emerald-700"
-                              >
-                                <ShieldCheck size={14} /> {t('Kagua & Idhinisha', 'Inspect & Grade')}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+              <div className="hidden md:block">
+                <DataTable
+                  data={pend}
+                  compact
+                  showFilters={false}
+                  onRowClick={x => setViewQc(x)}
+                  columns={[
+                    {
+                      id: 'no',
+                      header: t('Namba ya Mzigo', 'Batch Lot'),
+                      accessorKey: 'no',
+                      cell: ({ row }) => (
+                        <TableStack
+                          mono
+                          title={<TableCode onClick={() => setViewQc(row.original)}>{row.original.no}</TableCode>}
+                          sub={row.original.pur}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'species',
+                      header: t('Samaki & Daraja', 'Fish & Grade'),
+                      accessorFn: x => spLabel(x.sp),
+                      cell: ({ row }) => (
+                        <div className="flex items-center gap-2">
+                          <FishPhoto sp={row.original.sp} size={32} />
+                          <TableStack title={spLabel(row.original.sp)} sub={`${t('Daraja', 'Grade')}: ${gradeLabel(row.original.grade)}`} />
+                        </div>
+                      ),
+                    },
+                    {
+                      id: 'sup',
+                      header: t('Mvuvi / Mwalo', 'Supplier / Landing'),
+                      accessorFn: x => s.suppliers.find(y => y.id === x.sup)?.name || x.sup,
+                      cell: ({ row }) => (
+                        <TableStack title={s.suppliers.find(y => y.id === row.original.sup)?.name || row.original.sup} sub={row.original.site} />
+                      ),
+                    },
+                    {
+                      id: 'kg',
+                      header: t('Uzito Uliofika', 'Arrived Weight'),
+                      accessorKey: 'kg',
+                      cell: ({ row }) => <b className="font-mono text-slate-900">{f(row.original.kg)} kg</b>,
+                    },
+                    {
+                      id: 'actions',
+                      header: t('Kitendo', 'Action'),
+                      meta: { align: 'right' },
+                      cell: ({ row }) => {
+                        const x = row.original
+                        return (
+                          <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                            <TableViewBtn onClick={() => setViewQc(x)} />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setB(x)
+                                setD({
+                                  acc: String(x.kg),
+                                  temp: '2.1',
+                                  reason: 'High core temperature',
+                                  checklist: { eyes: true, gills: true, flesh: true, smell: true },
+                                })
+                              }}
+                              className="btn-primary text-xs py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-700"
+                            >
+                              <ShieldCheck size={14} /> {t('Kagua & Idhinisha', 'Inspect & Grade')}
+                            </button>
+                          </div>
+                        )
+                      },
+                    },
+                  ]}
+                />
               </div>
             </>
           )}
@@ -349,7 +364,7 @@ export default function Quality() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <FishPhoto sp={x.sp} size={38} />
                     <div className="min-w-0">
-                      <b className="text-sm text-slate-900 block truncate">{spLabel(x.sp)} ({x.grade})</b>
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{spLabel(x.sp)} ({gradeLabel(x.grade)})</b>
                       <span className="text-[11px] font-mono text-slate-500">{x.no} · {supObj?.name || x.sup}</span>
                     </div>
                   </div>
@@ -359,16 +374,16 @@ export default function Quality() {
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2 border border-slate-100">
                   <div className="min-w-0">
-                    <span className="text-[10px] text-slate-400 block truncate">{t('Joto', 'Temp')}</span>
-                    <b className="font-mono text-emerald-700 block truncate tabular-nums">{x.temp ? `${x.temp}°C` : '2.1°C'}</b>
+                    <span className="text-[10px] text-slate-400 block leading-tight">{t('Joto', 'Temp')}</span>
+                    <b className="font-mono text-emerald-700 block tabular-nums">{x.temp ? `${x.temp}°C` : '2.1°C'}</b>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] text-slate-400 block truncate">{t('Kubaliwa', 'Accepted')}</span>
-                    <b className="font-mono text-slate-900 block truncate tabular-nums">{f(x.kg - (x.rej || 0))} kg</b>
+                    <span className="text-[10px] text-slate-400 block leading-tight">{t('Kubaliwa', 'Accepted')}</span>
+                    <b className="font-mono text-slate-900 block tabular-nums">{f(x.kg - (x.rej || 0))} kg</b>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] text-slate-400 block truncate">{t('Kataliwa', 'Rejected')}</span>
-                    <b className={`font-mono block truncate tabular-nums ${x.rej > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{f(x.rej || 0)} kg</b>
+                    <span className="text-[10px] text-slate-400 block leading-tight">{t('Kataliwa', 'Rejected')}</span>
+                    <b className={`font-mono block tabular-nums ${x.rej > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{f(x.rej || 0)} kg</b>
                   </div>
                 </div>
               </div>
@@ -377,69 +392,112 @@ export default function Quality() {
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden md:block data-table-wrap border-0 rounded-none">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Mzigo #', 'Batch #')}</th>
-                <th>{t('Aina ya Samaki', 'Fish Species')}</th>
-                <th>{t('Mvuvi / Mzabuni', 'Supplier')}</th>
-                <th>{t('Joto', 'Core Temp')}</th>
-                <th>{t('Waliokubaliwa (kg)', 'Accepted (kg)')}</th>
-                <th>{t('Waliokataliwa (kg)', 'Rejected (kg)')}</th>
-                <th>{t('Sababu ya Kukataliwa', 'Rejection Reason')}</th>
-                <th>{t('Tarehe', 'Inspection Date')}</th>
-                <th>{t('Uamuzi', 'Verdict')}</th>
-                <th className="text-right">{t('Vitendo', 'Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {done.map(x => {
-                const supObj = s.suppliers.find(y => y.id === x.sup)
-                return (
-                  <tr key={x.id}>
-                    <td>
-                      <b className="font-mono text-slate-800">{x.no}</b>
-                    </td>
-                    <td>
-                      <div className="flex items-center gap-2">
-                        <FishPhoto sp={x.sp} size={28} />
-                        <span className="font-medium text-slate-900">{spLabel(x.sp)} ({x.grade})</span>
-                      </div>
-                    </td>
-                    <td>{supObj?.name || x.sup}</td>
-                    <td>
-                      <span className="font-mono font-semibold text-emerald-700">
-                        {x.temp ? `${x.temp}°C` : '2.1°C'}
-                      </span>
-                    </td>
-                    <td>
-                      <b className="font-mono text-emerald-700">{f(x.kg - (x.rej || 0))} kg</b>
-                    </td>
-                    <td>
-                      <span className={`font-mono ${x.rej > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>
-                        {f(x.rej || 0)} kg
-                      </span>
-                    </td>
-                    <td>
-                      <span className="text-xs text-slate-500">{x.reason || t('Hakuna (Ubora Bora)', 'None (Prime Quality)')}</span>
-                    </td>
-                    <td>
-                      <span className="text-xs font-mono text-slate-600">{x.insp || x.date}</span>
-                    </td>
-                    <td>
-                      <Badge variant={x.st === 'accepted' ? 'green' : 'red'}>
-                        {x.st === 'accepted' ? t('Amethibitishwa', 'Certified') : t('Amekataliwa', 'Rejected')}
-                      </Badge>
-                    </td>
-                    <td className="text-right">
-                      <ViewBtn onClick={() => setViewQc(x)} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="hidden md:block p-3 bg-slate-50/30">
+          <DataTable
+            data={done}
+            filterTitle={t('Vichujio vya Ukaguzi', 'Filters')}
+            filterSubtitle={t('Tafuta na uchuje vyeti vya ubora', 'Search and filter inspected quality records')}
+            searchPlaceholder={t('Tafuta kwa mzigo #, aina au mvuvi...', 'Search by batch #, species, supplier...')}
+            searchAccessor={x => `${x.no} ${spLabel(x.sp)} ${s.suppliers.find(y => y.id === x.sup)?.name || x.sup} ${x.reason || ''}`}
+            filters={[
+              {
+                key: 'st',
+                label: t('Uamuzi Wote', 'All Verdicts'),
+                options: [
+                  { value: 'accepted', label: t('Amethibitishwa', 'Certified') },
+                  { value: 'rejected', label: t('Amekataliwa', 'Rejected') },
+                ],
+              },
+            ]}
+            dateAccessor={x => x.insp || x.date}
+            dateLabel={t('Tarehe ya ukaguzi', 'Inspection date')}
+            onRowClick={x => setViewQc(x)}
+            columns={[
+              {
+                id: 'no',
+                header: t('Mzigo #', 'Batch #'),
+                accessorKey: 'no',
+                cell: ({ row }) => <TableCode onClick={() => setViewQc(row.original)}>{row.original.no}</TableCode>,
+              },
+              {
+                id: 'species',
+                header: t('Aina ya Samaki', 'Fish Species'),
+                accessorFn: x => spLabel(x.sp),
+                cell: ({ row }) => (
+                  <div className="flex items-center gap-2">
+                    <FishPhoto sp={row.original.sp} size={28} />
+                    <TableStack title={spLabel(row.original.sp)} sub={`${t('Daraja', 'Grade')}: ${gradeLabel(row.original.grade)}`} />
+                  </div>
+                ),
+              },
+              {
+                id: 'sup',
+                header: t('Mvuvi / Mzabuni', 'Supplier'),
+                accessorFn: x => s.suppliers.find(y => y.id === x.sup)?.name || x.sup,
+                cell: ({ row }) => s.suppliers.find(y => y.id === row.original.sup)?.name || row.original.sup,
+              },
+              {
+                id: 'temp',
+                header: t('Joto', 'Core Temp'),
+                accessorFn: x => Number(x.temp || 2.1),
+                cell: ({ row }) => (
+                  <span className="font-mono font-semibold text-emerald-700">
+                    {row.original.temp ? `${row.original.temp}°C` : '2.1°C'}
+                  </span>
+                ),
+              },
+              {
+                id: 'acceptedKg',
+                header: t('Waliokubaliwa (kg)', 'Accepted (kg)'),
+                accessorFn: x => x.kg - (x.rej || 0),
+                cell: ({ row }) => <b className="font-mono text-emerald-700">{f(row.original.kg - (row.original.rej || 0))} kg</b>,
+              },
+              {
+                id: 'rejKg',
+                header: t('Waliokataliwa (kg)', 'Rejected (kg)'),
+                accessorFn: x => x.rej || 0,
+                cell: ({ row }) => (
+                  <span className={`font-mono ${row.original.rej > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>
+                    {f(row.original.rej || 0)} kg
+                  </span>
+                ),
+              },
+              {
+                id: 'reason',
+                header: t('Sababu', 'Reason'),
+                accessorKey: 'reason',
+                cell: ({ row }) => (
+                  <span className="text-xs text-slate-500">{row.original.reason || t('Hakuna (Ubora Bora)', 'None (Prime Quality)')}</span>
+                ),
+              },
+              {
+                id: 'insp',
+                header: t('Tarehe', 'Inspection Date'),
+                accessorFn: x => x.insp || x.date,
+                cell: ({ row }) => <span className="text-xs font-mono text-slate-600">{row.original.insp || row.original.date}</span>,
+              },
+              {
+                id: 'st',
+                header: t('Uamuzi', 'Verdict'),
+                accessorKey: 'st',
+                cell: ({ row }) => (
+                  <Badge variant={row.original.st === 'accepted' ? 'green' : 'red'}>
+                    {row.original.st === 'accepted' ? t('Amethibitishwa', 'Certified') : t('Amekataliwa', 'Rejected')}
+                  </Badge>
+                ),
+              },
+              {
+                id: 'actions',
+                header: t('Vitendo', 'Actions'),
+                meta: { align: 'right' },
+                cell: ({ row }) => (
+                  <div className="flex justify-end">
+                    <TableViewBtn onClick={() => setViewQc(row.original)} />
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -448,7 +506,7 @@ export default function Quality() {
         return (
           <DetailModal
             title={`${t('Cheti & Taarifa za Ukaguzi:', 'Quality Inspection Details:')} ${viewQc.no}`}
-            subtitle={`${spLabel(viewQc.sp)} (${t('Daraja', 'Grade')} ${viewQc.grade}) · ${viewQc.site}`}
+            subtitle={`${spLabel(viewQc.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewQc.grade)}) · ${viewQc.site}`}
             badge={
               <Badge variant={viewQc.st === 'accepted' ? 'green' : viewQc.st === 'rejected' ? 'red' : 'amber'}>
                 {viewQc.st === 'accepted' ? t('Amethibitishwa', 'Certified') : viewQc.st === 'rejected' ? t('Amekataliwa', 'Rejected') : t('Inasubiri Ukaguzi', 'Pending QC')}
@@ -458,7 +516,7 @@ export default function Quality() {
             fields={[
               { label: t('Namba ya Mzigo', 'Batch Lot'), value: viewQc.no, mono: true },
               { label: t('Namba ya Manunuzi', 'Purchase ID'), value: viewQc.pur, mono: true },
-              { label: t('Aina ya Samaki', 'Fish Species'), value: `${spLabel(viewQc.sp)} (${t('Daraja', 'Grade')} ${viewQc.grade})` },
+              { label: t('Aina ya Samaki', 'Fish Species'), value: `${spLabel(viewQc.sp)} (${t('Daraja', 'Grade')}: ${gradeLabel(viewQc.grade)})` },
               { label: t('Mvuvi / Mzabuni', 'Fisherman / Supplier'), value: supObj?.name || viewQc.sup },
               { label: t('Mwalo', 'Landing Site'), value: viewQc.site },
               { label: t('Joto la Ndani (HACCP)', 'Core Temp (HACCP)'), value: `${viewQc.temp || '2.1'}°C`, mono: true },

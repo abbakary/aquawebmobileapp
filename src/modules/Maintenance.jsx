@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { useS, supMaintDebt } from '../store'
 import { Modal, Field, Badge, DetailModal, ViewBtn, f, tzs, fmtT } from '../ui'
+import DataTable, { TableCode, TableStack, TableViewBtn } from '../components/DataTable'
 
 export default function Maintenance() {
   const { s, a, t } = useS()
@@ -222,12 +223,12 @@ export default function Maintenance() {
         <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block leading-tight break-words">
                 {t('Boti Zilizosajiliwa', 'Total Fleet')}
               </span>
               <div className="flex items-baseline gap-1.5 mt-1">
                 <span className="text-xl sm:text-2xl font-black font-mono text-slate-900 tabular-nums">{totalBoats}</span>
-                <span className="text-[11px] text-slate-500 font-medium truncate">{t('Zilizopo', 'Active')}</span>
+                <span className="text-[11px] text-slate-500 font-medium break-words">{t('Zilizopo', 'Active')}</span>
               </div>
             </div>
             <div className="p-2 sm:p-2.5 rounded-xl bg-blue-100 text-blue-800 shrink-0">
@@ -235,8 +236,8 @@ export default function Maintenance() {
             </div>
           </div>
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
-            <span className="text-slate-500 truncate">{t('Utendaji:', 'Operational:')}</span>
-            <span className="font-bold text-emerald-700 truncate">{operationalPct}% {t('Tayari', 'Ready')}</span>
+            <span className="text-slate-500 break-words">{t('Utendaji:', 'Operational:')}</span>
+            <span className="font-bold text-emerald-700 break-words">{operationalPct}% {t('Tayari', 'Ready')}</span>
           </div>
         </div>
 
@@ -244,12 +245,12 @@ export default function Maintenance() {
         <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block leading-tight break-words">
                 {t('Matengenezo Hai', 'Active Repairs')}
               </span>
               <div className="flex items-baseline gap-1.5 mt-1">
                 <span className="text-xl sm:text-2xl font-black font-mono text-amber-600 tabular-nums">{activeOrders}</span>
-                <span className="text-[11px] text-slate-500 font-medium truncate">{t('Oda Wazi', 'In Service')}</span>
+                <span className="text-[11px] text-slate-500 font-medium break-words">{t('Oda Wazi', 'In Service')}</span>
               </div>
             </div>
             <div className="p-2 sm:p-2.5 rounded-xl bg-amber-100 text-amber-800 shrink-0">
@@ -257,8 +258,8 @@ export default function Maintenance() {
             </div>
           </div>
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
-            <span className="text-slate-500 truncate">{t('Karakana:', 'Workshop:')}</span>
-            <span className="font-medium text-slate-700 truncate">Mwanza Port</span>
+            <span className="text-slate-500 break-words">{t('Karakana:', 'Workshop:')}</span>
+            <span className="font-medium text-slate-700 break-words">Mwanza Port</span>
           </div>
         </div>
 
@@ -266,10 +267,10 @@ export default function Maintenance() {
         <div className="min-w-0 bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block leading-tight break-words">
                 {t('Gharama za Ukarabati', 'Maint Spend')}
               </span>
-              <span className="text-base sm:text-2xl font-black font-mono text-slate-900 mt-1 block truncate tabular-nums">
+              <span className="text-base sm:text-2xl font-black font-mono text-slate-900 mt-1 block leading-tight break-words tabular-nums">
                 {tzs(totalSpend)}
               </span>
             </div>
@@ -278,8 +279,8 @@ export default function Maintenance() {
             </div>
           </div>
           <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px]">
-            <span className="text-slate-500 truncate">{t('Vipuri & Ufundi:', 'Parts & Labor:')}</span>
-            <span className="font-bold font-mono text-slate-800 truncate">{orders.length} {t('oda', 'orders')}</span>
+            <span className="text-slate-500 break-words">{t('Vipuri & Ufundi:', 'Parts & Labor:')}</span>
+            <span className="font-bold font-mono text-slate-800 break-words">{orders.length} {t('oda', 'orders')}</span>
           </div>
         </div>
 
@@ -287,10 +288,10 @@ export default function Maintenance() {
         <div className="min-w-0 bg-amber-50/30 rounded-xl border border-amber-200 p-3 sm:p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10.5px] sm:text-[11px] font-bold text-amber-800 uppercase tracking-wider block truncate">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-amber-800 uppercase tracking-wider block leading-tight break-words">
                 {t('Deni Linalokatwa', 'Recoverable Debt')}
               </span>
-              <span className="text-base sm:text-2xl font-black font-mono text-amber-950 mt-1 block truncate tabular-nums">
+              <span className="text-base sm:text-2xl font-black font-mono text-amber-950 mt-1 block leading-tight break-words tabular-nums">
                 {tzs(totalRecoverableDebt)}
               </span>
             </div>
@@ -299,8 +300,8 @@ export default function Maintenance() {
             </div>
           </div>
           <div className="mt-2.5 pt-2 border-t border-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px] text-amber-900">
-            <span className="truncate">{t('Makato:', 'Offset:')}</span>
-            <span className="font-bold truncate">{t('Samaki Wajao', 'Next Catch')}</span>
+            <span className="break-words">{t('Makato:', 'Offset:')}</span>
+            <span className="font-bold break-words">{t('Samaki Wajao', 'Next Catch')}</span>
           </div>
         </div>
       </div>
@@ -352,7 +353,7 @@ export default function Maintenance() {
       {/* TAB 1: WORK ORDERS & REPAIRS */}
       {tab === 'orders' && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex md:hidden flex-col sm:flex-row items-center gap-3">
             <div className="relative flex-1 w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -391,8 +392,8 @@ export default function Maintenance() {
                       <span className="font-mono font-bold text-xs text-blue-900 block">
                         {item.no} · {boat?.name || t('Boti', 'Vessel')} ({boat?.regNo || '-'})
                       </span>
-                      <b className="text-sm text-slate-900 block truncate">{item.title}</b>
-                      <span className="text-[11px] text-slate-500 block truncate">
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{item.title}</b>
+                      <span className="text-[11px] text-slate-500 block leading-snug break-words">
                         {item.mechanic} · {item.date}
                       </span>
                     </div>
@@ -432,96 +433,134 @@ export default function Maintenance() {
             })}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Oda #', 'Order #')}</th>
-                  <th>{t('Tarehe', 'Date')}</th>
-                  <th>{t('Boti / Chombo', 'Boat & Vessel')}</th>
-                  <th>{t('Kazi & Tatizo', 'Job Title & Fault')}</th>
-                  <th>{t('Fundi', 'Mechanic')}</th>
-                  <th>{t('Mchanganuo wa Gharama', 'Cost Breakdown')}</th>
-                  <th>{t('Jumla ya Gharama', 'Total Cost')}</th>
-                  <th>{t('Utaratibu wa Malipo', 'Arrangement')}</th>
-                  <th>{t('Hali', 'Status')}</th>
-                  <th className="text-right">{t('Hatua', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredOrders.map(item => {
-                  const boat = boats.find(b => b.id === item.boatId)
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                      <td className="font-mono font-bold text-blue-900">{item.no}</td>
-                      <td>
-                        <span className="text-xs text-slate-700 block">{item.date}</span>
-                        <span className="text-[11px] text-slate-400 font-mono">{fmtT(item.at || item.date)}</span>
-                      </td>
-                      <td>
-                        <b className="text-slate-900 block">{boat?.name || t('Boti', 'Vessel')}</b>
-                        <span className="text-xs font-mono text-slate-500">{boat?.regNo}</span>
-                      </td>
-                      <td className="max-w-[220px]">
-                        <b className="text-slate-900 block truncate">{item.title}</b>
-                        <span className="text-[11px] text-slate-500 line-clamp-1">{item.fault}</span>
-                      </td>
-                      <td>
-                        <span className="text-xs text-slate-800 font-medium block">{item.mechanic}</span>
-                      </td>
-                      <td className="text-xs">
-                        <span className="text-slate-500 block">{t('Vipuri:', 'Parts:')} {tzs(item.partsCost)}</span>
-                        <span className="text-slate-500 block">{t('Ufundi:', 'Labor:')} {tzs(item.laborCost)}</span>
-                      </td>
-                      <td className="font-mono font-bold text-slate-900">{tzs(item.totalCost)}</td>
-                      <td>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                            item.arrangement === 'Company-paid'
-                              ? 'bg-blue-50 text-blue-800 border-blue-200'
-                              : 'bg-amber-50 text-amber-800 border-amber-200'
-                          }`}
-                        >
-                          {item.arrangement}
-                        </span>
-                      </td>
-                      <td>
-                        <Badge
-                          variant={
-                            item.status === 'Completed'
-                              ? 'green'
-                              : item.status === 'In Progress'
-                                ? 'amber'
-                                : 'blue'
-                          }
-                        >
-                          {item.status === 'Completed' ? t('Imekamilika', 'Completed') : item.status === 'In Progress' ? t('Inaendelea', 'In Progress') : t('Imeripotiwa', 'Reported')}
-                        </Badge>
-                      </td>
-                      <td className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {item.status !== 'Completed' && (
-                            <button
-                              onClick={() => updateOrderStatus(item.id, 'Completed')}
-                              title={t('Thibitisha Kukamilika', 'Mark as Completed')}
-                              className="px-2 py-1 rounded bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold inline-flex items-center gap-1 transition"
-                            >
-                              <Check size={12} /> {t('Kamilisha', 'Sign-off')}
-                            </button>
-                          )}
+          <div className="hidden md:block">
+            <DataTable
+              data={orders}
+              filterTitle={t('Vichujio vya Matengenezo', 'Filters')}
+              filterSubtitle={t('Tafuta na uchuje oda za matengenezo ya boti na injini', 'Search and filter marine maintenance work orders')}
+              searchPlaceholder={t('Tafuta kwa namba ya oda, jina la boti, au tatizo...', 'Search by WO #, boat name, registration, or fault...')}
+              searchAccessor={item => {
+                const boat = boats.find(b => b.id === item.boatId)
+                return `${item.no} ${item.title} ${item.fault || ''} ${item.mechanic || ''} ${boat?.name || ''} ${boat?.regNo || ''}`
+              }}
+              filters={[
+                {
+                  key: 'status',
+                  label: t('Hali Zote', 'All Status'),
+                  options: [
+                    { value: 'Reported', label: t('Imeripotiwa', 'Reported') },
+                    { value: 'In Progress', label: t('Inaendelea', 'In Progress') },
+                    { value: 'Completed', label: t('Imekamilika', 'Completed') },
+                  ],
+                },
+                {
+                  key: 'arrangement',
+                  label: t('Utaratibu Wote', 'All Arrangements'),
+                  options: Array.from(new Set(orders.map(o => o.arrangement).filter(Boolean))).map(ar => ({ value: ar, label: ar })),
+                },
+              ]}
+              dateAccessor={item => item.at || item.date}
+              dateLabel={t('Tarehe ya oda', 'Order date')}
+              onRowClick={item => setViewOrder(item)}
+              columns={[
+                {
+                  id: 'no',
+                  header: t('Oda #', 'Order #'),
+                  accessorKey: 'no',
+                  cell: ({ row }) => <TableCode onClick={() => setViewOrder(row.original)}>{row.original.no}</TableCode>,
+                },
+                {
+                  id: 'date',
+                  header: t('Tarehe', 'Date'),
+                  accessorKey: 'date',
+                  cell: ({ row }) => (
+                    <TableStack mono title={row.original.date} sub={fmtT(row.original.at || row.original.date)} />
+                  ),
+                },
+                {
+                  id: 'boat',
+                  header: t('Boti / Chombo', 'Boat & Vessel'),
+                  accessorFn: item => boats.find(b => b.id === item.boatId)?.name || '',
+                  cell: ({ row }) => {
+                    const boat = boats.find(b => b.id === row.original.boatId)
+                    return <TableStack title={boat?.name || t('Boti', 'Vessel')} sub={boat?.regNo} />
+                  },
+                },
+                {
+                  id: 'title',
+                  header: t('Kazi & Tatizo', 'Job Title & Fault'),
+                  accessorKey: 'title',
+                  cell: ({ row }) => (
+                    <TableStack title={row.original.title} sub={row.original.fault} className="max-w-[240px]" />
+                  ),
+                },
+                {
+                  id: 'mechanic',
+                  header: t('Fundi', 'Mechanic'),
+                  accessorKey: 'mechanic',
+                },
+                {
+                  id: 'totalCost',
+                  header: t('Gharama', 'Total Cost'),
+                  accessorKey: 'totalCost',
+                  cell: ({ row }) => {
+                    const item = row.original
+                    return (
+                      <TableStack
+                        mono
+                        title={tzs(item.totalCost)}
+                        sub={`${t('Vipuri:', 'Parts:')} ${tzs(item.partsCost)} · ${t('Ufundi:', 'Labor:')} ${tzs(item.laborCost)}`}
+                      />
+                    )
+                  },
+                },
+                {
+                  id: 'arrangement',
+                  header: t('Utaratibu', 'Arrangement'),
+                  accessorKey: 'arrangement',
+                  cell: ({ row }) => (
+                    <Badge variant={row.original.arrangement === 'Company-paid' ? 'blue' : 'amber'}>
+                      {row.original.arrangement}
+                    </Badge>
+                  ),
+                },
+                {
+                  id: 'status',
+                  header: t('Hali', 'Status'),
+                  accessorKey: 'status',
+                  cell: ({ row }) => {
+                    const st = row.original.status
+                    return (
+                      <Badge variant={st === 'Completed' ? 'green' : st === 'In Progress' ? 'amber' : 'blue'}>
+                        {st === 'Completed' ? t('Imekamilika', 'Completed') : st === 'In Progress' ? t('Inaendelea', 'In Progress') : t('Imeripotiwa', 'Reported')}
+                      </Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Hatua', 'Actions'),
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const item = row.original
+                    return (
+                      <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                        <TableViewBtn onClick={() => setViewOrder(item)} />
+                        {item.status !== 'Completed' && (
                           <button
-                            onClick={() => setViewOrder(item)}
-                            className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+                            type="button"
+                            onClick={() => updateOrderStatus(item.id, 'Completed')}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
                           >
-                            {t('Maelezo', 'Details')}
+                            <Check size={12} /> {t('Kamilisha', 'Sign-off')}
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                        )}
+                      </div>
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -581,7 +620,7 @@ export default function Maintenance() {
                   {activeWO && (
                     <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-900 flex items-center gap-1.5">
                       <AlertTriangle size={14} className="shrink-0 text-amber-600" />
-                      <span className="truncate">
+                      <span className="leading-snug break-words">
                         <b>{activeWO.no}:</b> {activeWO.title}
                       </span>
                     </div>
@@ -643,7 +682,7 @@ export default function Maintenance() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-mono font-bold text-xs text-blue-900 block">{item.partNo} · {item.category}</span>
-                      <b className="text-sm text-slate-900 block truncate">{item.name}</b>
+                      <b className="text-sm text-slate-900 block leading-snug break-words">{item.name}</b>
                       <span className="text-[11px] text-slate-500">
                         {t('Bei:', 'Sell:')} {tzs(item.sellPrice)} · {t('Chini:', 'Min:')} {item.minStock}
                       </span>
@@ -669,66 +708,103 @@ export default function Maintenance() {
             })}
           </div>
 
-          <div className="hidden md:block data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('Namba ya Kipuri', 'Part #')}</th>
-                  <th>{t('Jina la Kipuri', 'Part Description')}</th>
-                  <th>{t('Kundi', 'Category')}</th>
-                  <th>{t('Stoo Iliyopo', 'Stock on Hand')}</th>
-                  <th>{t('Bei ya Kununua', 'Cost Price')}</th>
-                  <th>{t('Bei ya Kuuzia', 'Vessel Sell Price')}</th>
-                  <th>{t('Hali', 'Status')}</th>
-                  <th className="text-right">{t('Ongeza Stoo', 'Restock')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {spareParts.map(item => {
-                  const isLow = (item.stock || 0) <= (item.minStock || 5)
-                  return (
-                    <tr key={item.id}>
-                      <td className="font-mono font-bold text-blue-900">{item.partNo}</td>
-                      <td>
-                        <b className="text-slate-900 block">{item.name}</b>
-                        <span className="text-[11px] text-slate-400">{t('Kipimo:', 'Unit:')} {item.unit}</span>
-                      </td>
-                      <td>
-                        <Badge variant="blue">{item.category}</Badge>
-                      </td>
-                      <td>
-                        <span className="font-mono font-bold text-slate-900 text-sm">
-                          {item.stock} {item.unit}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">{t('Kiwango cha chini:', 'Min:')} {item.minStock}</span>
-                      </td>
-                      <td className="font-mono">{tzs(item.unitCost)}</td>
-                      <td className="font-mono font-bold text-slate-900">{tzs(item.sellPrice)}</td>
-                      <td>
-                        {isLow ? (
-                          <Badge variant="red">{t('Stoo Ndogo', 'Low Stock')}</Badge>
-                        ) : (
-                          <Badge variant="green">{t('Ipo Stoo', 'In Stock')}</Badge>
-                        )}
-                      </td>
-                      <td className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <ViewBtn onClick={() => setViewSpare(item)} />
-                          <button
-                            onClick={() => {
-                              a.addSparePart({ partNo: item.partNo, stock: 10 })
-                            }}
-                            className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 transition"
-                          >
-                            <Plus size={12} /> +10 {t('Vipande', 'Pcs')}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div className="hidden md:block">
+            <DataTable
+              data={spareParts}
+              filterTitle={t('Vichujio vya Vipuri', 'Filters')}
+              filterSubtitle={t('Tafuta na uchuje vipuri vya boti vilivyopo stoo', 'Search and filter marine spare parts inventory')}
+              searchPlaceholder={t('Tafuta namba au jina la kipuri...', 'Search by part #, name or category...')}
+              searchAccessor={item => `${item.partNo} ${item.name} ${item.category}`}
+              filters={[
+                {
+                  key: 'category',
+                  label: t('Makundi Yote', 'All Categories'),
+                  options: Array.from(new Set(spareParts.map(sp => sp.category).filter(Boolean))).map(c => ({ value: c, label: c })),
+                },
+              ]}
+              toggle={{
+                label: t('Stoo ndogo pekee', 'Low stock only'),
+                predicate: item => (item.stock || 0) <= (item.minStock || 5),
+              }}
+              onRowClick={item => setViewSpare(item)}
+              columns={[
+                {
+                  id: 'partNo',
+                  header: t('Namba ya Kipuri', 'Part #'),
+                  accessorKey: 'partNo',
+                  cell: ({ row }) => <TableCode onClick={() => setViewSpare(row.original)}>{row.original.partNo}</TableCode>,
+                },
+                {
+                  id: 'name',
+                  header: t('Jina la Kipuri', 'Part Description'),
+                  accessorKey: 'name',
+                  cell: ({ row }) => <TableStack title={row.original.name} sub={`${t('Kipimo:', 'Unit:')} ${row.original.unit}`} />,
+                },
+                {
+                  id: 'category',
+                  header: t('Kundi', 'Category'),
+                  accessorKey: 'category',
+                  cell: ({ row }) => <Badge variant="blue">{row.original.category}</Badge>,
+                },
+                {
+                  id: 'stock',
+                  header: t('Stoo Iliyopo', 'Stock on Hand'),
+                  accessorKey: 'stock',
+                  cell: ({ row }) => (
+                    <TableStack
+                      mono
+                      title={`${row.original.stock} ${row.original.unit}`}
+                      sub={`${t('Kiwango cha chini:', 'Min:')} ${row.original.minStock}`}
+                    />
+                  ),
+                },
+                {
+                  id: 'unitCost',
+                  header: t('Bei ya Kununua', 'Cost Price'),
+                  accessorKey: 'unitCost',
+                  cell: ({ row }) => <span className="font-mono text-slate-700">{tzs(row.original.unitCost)}</span>,
+                },
+                {
+                  id: 'sellPrice',
+                  header: t('Bei ya Kuuzia', 'Vessel Sell Price'),
+                  accessorKey: 'sellPrice',
+                  cell: ({ row }) => <span className="font-mono font-bold text-slate-900">{tzs(row.original.sellPrice)}</span>,
+                },
+                {
+                  id: 'status',
+                  header: t('Hali', 'Status'),
+                  accessorFn: item => ((item.stock || 0) <= (item.minStock || 5) ? 'low' : 'ok'),
+                  cell: ({ row }) => {
+                    const isLow = (row.original.stock || 0) <= (row.original.minStock || 5)
+                    return isLow ? (
+                      <Badge variant="red">{t('Stoo Ndogo', 'Low Stock')}</Badge>
+                    ) : (
+                      <Badge variant="green">{t('Ipo Stoo', 'In Stock')}</Badge>
+                    )
+                  },
+                },
+                {
+                  id: 'actions',
+                  header: t('Vitendo', 'Actions'),
+                  meta: { align: 'right', nowrap: true },
+                  cell: ({ row }) => {
+                    const item = row.original
+                    return (
+                      <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                        <TableViewBtn onClick={() => setViewSpare(item)} />
+                        <button
+                          type="button"
+                          onClick={() => a.addSparePart({ partNo: item.partNo, stock: 10 })}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <Plus size={12} /> +10
+                        </button>
+                      </div>
+                    )
+                  },
+                },
+              ]}
+            />
           </div>
 
           {viewSpare && (
