@@ -237,7 +237,7 @@ export default function Expenses({ go }) {
             ))}
         </div>
 
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={[...s.exps].reverse()}
             filterTitle={t('Vichujio vya Matumizi', 'Filters')}

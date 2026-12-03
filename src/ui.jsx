@@ -224,8 +224,8 @@ export function ViewBtn({ onClick, label }) {
 
 export function Field({ label, hint, children }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex justify-between items-baseline gap-2">
+    <div className="flex flex-col gap-1 min-w-0">
+      <div className="flex flex-wrap justify-between items-baseline gap-x-2 gap-y-1">
         <label className="text-[11px] sm:text-xs font-bold text-slate-600 uppercase tracking-wide">{label}</label>
         {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
       </div>
@@ -313,27 +313,28 @@ export function ScaleTerminal({ weight, onTare, onSimulateWeigh, onManualWeight,
       </div>
 
       {/* Desktop Industrial Scale Terminal */}
-      <div className="hidden sm:flex scale-terminal">
-        <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
-          <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
-            <Scale size={14} /> {uiT('MIZANI YA KIDIJITALI IMEUNGANISHWA (COM4)', 'CONNECTED DIGITAL SCALE · PANASONIC INDUSTRIAL (COM4)')}
+      <div className="hidden sm:flex scale-terminal min-w-0 max-w-full overflow-hidden">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-400 border-b border-slate-800 pb-2 min-w-0">
+          <span className="flex items-center gap-1.5 font-semibold text-emerald-400 min-w-0">
+            <Scale size={14} className="shrink-0" />
+            <span className="truncate">{uiT('MIZANI YA KIDIJITALI IMEUNGANISHWA (COM4)', 'CONNECTED DIGITAL SCALE · PANASONIC INDUSTRIAL (COM4)')}</span>
           </span>
-          <span className="bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-800 text-[10px] font-mono">
+          <span className="bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-800 text-[10px] font-mono shrink-0">
             {uiT('IMETULIA', 'STABLE')}
           </span>
         </div>
-        <div className="flex flex-row gap-3 items-center">
-          <div className="scale-screen flex-1 w-full">
-            <div>
+        <div className="flex flex-row gap-3 items-center min-w-0">
+          <div className="scale-screen flex-1 min-w-0">
+            <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider text-slate-500 font-mono">{uiT('UZITO WA JUMLA', 'GROSS WEIGHT')}</div>
               <div className="scale-digits">{Number(weight || 0).toFixed(1)}</div>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <div className="scale-unit">{unit}</div>
               <div className="text-[11px] text-emerald-500 font-mono">{uiT('UZITO WA CHOMBO: 0.0 kg', 'TARE: 0.0 kg')}</div>
             </div>
           </div>
-          <div className="w-28 h-20 rounded-lg overflow-hidden border border-slate-700 shrink-0 relative bg-slate-900 shadow">
+          <div className="w-24 sm:w-28 h-20 rounded-lg overflow-hidden border border-slate-700 shrink-0 relative bg-slate-900 shadow">
             <img src="/photos/scale-dock.png" alt="Dock Scale" className="w-full h-full object-cover" />
             <span className="absolute bottom-0 inset-x-0 bg-slate-950/80 text-[8px] text-emerald-400 text-center font-mono py-0.5">{uiT('MIZANI YA MWALO', 'DOCK SENSOR')}</span>
           </div>

@@ -205,7 +205,12 @@ export default function Hq({ go }) {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} stroke="#cbd5e1" />
                 <YAxis tick={{ fontSize: 11, fill: '#64748b' }} stroke="#cbd5e1" />
                 <Tooltip
-                  formatter={(val, name) => [tzs(val), name === 'revenue' ? t('Mapato', 'Revenue') : t('Jumla ya Gharama', 'Total Costs')]}
+                  formatter={(val, name, item) => [
+                    tzs(val),
+                    (item?.dataKey === 'revenue' || name === 'revenue')
+                      ? t('Mapato ya Mauzo', 'Sales Revenue')
+                      : t('Jumla ya Gharama', 'Total Costs'),
+                  ]}
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -323,7 +328,7 @@ export default function Hq({ go }) {
         </div>
 
         {/* Desktop Station Table */}
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={rows}
             getRowId={r => r.b.id}
@@ -349,14 +354,16 @@ export default function Hq({ go }) {
                   const r = row.original
                   const isCurr = B && r.b.id === B.id
                   return (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-[120px]">
                       <MapPin size={14} className={isCurr ? 'text-blue-700 shrink-0' : 'text-slate-400 shrink-0'} />
-                      <b className="text-slate-900">{r.b.name}</b>
-                      {isCurr && (
-                        <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">
-                          {t('SASA', 'CURRENT')}
-                        </span>
-                      )}
+                      <div className="min-w-0 leading-snug">
+                        <b className="text-slate-900">{r.b.name}</b>
+                        {isCurr && (
+                          <span className="ml-1.5 inline-block text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold align-middle">
+                            {t('SASA', 'CURRENT')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )
                 },
@@ -438,7 +445,7 @@ export default function Hq({ go }) {
                             x.switchBranch(r.b.id)
                             go('home')
                           }}
-                          className="btn-primary text-xs py-1 px-2.5 bg-blue-800 hover:bg-blue-900"
+                          className="btn-primary text-[11px] py-1 px-2 bg-blue-800 hover:bg-blue-900"
                         >
                           {t('Badili Tawi', 'Switch View')}
                         </button>

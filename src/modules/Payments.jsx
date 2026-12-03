@@ -192,7 +192,7 @@ export default function Payments() {
           })}
         </div>
 
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={s.suppliers}
             filterTitle={t('Vichujio vya Salio', 'Filters')}
@@ -299,7 +299,7 @@ export default function Payments() {
                             setPayTarget(y)
                             setAmt(String(bal))
                           }}
-                          className="btn-primary text-xs py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
+                          className="btn-primary text-[11px] py-1 px-2 bg-emerald-600 hover:bg-emerald-700"
                         >
                           {t('Lipa Deni', 'Disburse')}
                         </button>
@@ -345,7 +345,7 @@ export default function Payments() {
           })}
         </div>
 
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={[...s.pays].reverse().map((p, idx) => ({ ...p, _refCode: p.ref || `PAY-00${idx + 1}` }))}
             filterTitle={t('Vichujio vya Risiti za Malipo', 'Filters')}

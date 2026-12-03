@@ -819,7 +819,7 @@ export default function BiDashboard({ go }) {
         </div>
 
         {/* Desktop Cost Ledger Table */}
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={costLines}
             getRowId={r => r.id}
@@ -921,15 +921,15 @@ export default function BiDashboard({ go }) {
             footer={
               <tr className="bg-slate-100 font-bold border-t-2 border-slate-300">
                 <td />
-                <td colSpan={2} className="text-slate-900 py-3 px-3">
+                <td colSpan={2} className="text-slate-900 py-2.5 px-1.5">
                   {t('JUMLA YA GHARAMA ZOTE & FAIDA/HASARA HALISI', 'TOTAL ALL-IN COSTS & NET PROFIT / LOSS')}
                 </td>
-                <td className="font-mono text-rose-700 py-3 px-3 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
-                <td className="font-mono py-3 px-3">100%</td>
-                <td className="font-mono py-3 px-3">
+                <td className="font-mono text-rose-700 py-2.5 px-1.5 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
+                <td className="font-mono py-2.5 px-1.5">100%</td>
+                <td className="font-mono py-2.5 px-1.5">
                   {sumBI.rev > 0 ? ((sumBI.totalAllCosts / sumBI.rev) * 100).toFixed(1) : '0.0'}%
                 </td>
-                <td colSpan={2} className="text-right font-mono py-3 px-3">
+                <td colSpan={2} className="text-right font-mono py-2.5 px-1.5">
                   <span className={sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
                     {sumBI.netProfit >= 0 ? t('FAIDA HALISI:', 'NET PROFIT:') : t('HASARA HALISI:', 'NET LOSS:')}{' '}
                     {tzs(sumBI.netProfit)} ({sumBI.netMargin.toFixed(1)}%)
@@ -999,7 +999,7 @@ export default function BiDashboard({ go }) {
         </div>
 
         {/* Desktop Area Summary Table */}
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={branchRows}
             getRowId={r => r.id}
@@ -1072,20 +1072,20 @@ export default function BiDashboard({ go }) {
             footer={
               <tr className="bg-blue-50/70 font-bold border-t-2 border-blue-200">
                 <td />
-                <td className="text-blue-950 py-3 px-3">{t('JUMLA KUU (MAENEO YOTE)', 'CONSOLIDATED TOTAL (ALL AREAS)')}</td>
-                <td className="font-mono text-blue-950 py-3 px-3 text-right tabular-nums">{tzs(sumBI.rev)}</td>
-                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">{tzs(sumBI.purchaseCost)}</td>
-                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">
+                <td className="text-blue-950 py-2.5 px-1.5">{t('JUMLA KUU (MAENEO YOTE)', 'CONSOLIDATED TOTAL (ALL AREAS)')}</td>
+                <td className="font-mono text-blue-950 py-2.5 px-1.5 text-right tabular-nums">{tzs(sumBI.rev)}</td>
+                <td className="font-mono text-slate-800 py-2.5 px-1.5 text-right tabular-nums">{tzs(sumBI.purchaseCost)}</td>
+                <td className="font-mono text-slate-800 py-2.5 px-1.5 text-right tabular-nums">
                   {tzs(sumBI.transportCost + sumBI.maintCompanyCost)}
                 </td>
-                <td className="font-mono text-slate-800 py-3 px-3 text-right tabular-nums">
+                <td className="font-mono text-slate-800 py-2.5 px-1.5 text-right tabular-nums">
                   {tzs(sumBI.payrollPaid + sumBI.opExps)}
                 </td>
-                <td className="font-mono text-rose-700 py-3 px-3 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
-                <td className={`font-mono py-3 px-3 text-right tabular-nums ${sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                <td className="font-mono text-rose-700 py-2.5 px-1.5 text-right tabular-nums">{tzs(sumBI.totalAllCosts)}</td>
+                <td className={`font-mono py-2.5 px-1.5 text-right tabular-nums ${sumBI.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                   {tzs(sumBI.netProfit)}
                 </td>
-                <td className="font-mono py-3 px-3 text-right tabular-nums">{sumBI.netMargin.toFixed(1)}%</td>
+                <td className="font-mono py-2.5 px-1.5 text-right tabular-nums">{sumBI.netMargin.toFixed(1)}%</td>
               </tr>
             }
           />
@@ -1135,7 +1135,7 @@ export default function BiDashboard({ go }) {
           </div>
 
           {/* Desktop Species Table */}
-          <div className="hidden md:block p-3 bg-slate-50/30">
+          <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
             <DataTable
               data={consolidatedSpecies}
               getRowId={r => r.sp}

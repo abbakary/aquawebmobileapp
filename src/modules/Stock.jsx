@@ -356,7 +356,7 @@ export default function Stock({ go }) {
               ))}
             </div>
 
-            <div className="hidden md:block p-3 bg-slate-50/30">
+            <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
               <DataTable
                 data={speciesRows}
                 getRowId={r => `${r.sp}-${r.grade}`}
@@ -489,7 +489,7 @@ export default function Stock({ go }) {
               })}
             </div>
 
-            <div className="hidden md:block p-3 bg-slate-50/30">
+            <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
               <DataTable
                 data={[...s.batches].reverse()}
                 filterTitle={t('Vichujio vya Mizigo', 'Filters')}

@@ -127,7 +127,7 @@ export default function Audit() {
               header: t('Muda', 'Timestamp'),
               accessorKey: 't',
               cell: ({ row }) => (
-                <span className="font-mono text-xs text-slate-600 inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="font-mono text-[11.5px] text-slate-600 inline-flex items-center gap-1.5">
                   <Clock size={12} className="text-slate-400 shrink-0" /> {row.original.t}
                 </span>
               ),

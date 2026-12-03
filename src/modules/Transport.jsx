@@ -429,7 +429,7 @@ export default function Transport() {
           ))}
         </div>
 
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={trips}
             filterTitle={t('Vichujio vya Safari', 'Filters')}

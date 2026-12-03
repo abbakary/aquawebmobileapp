@@ -378,7 +378,12 @@ export default function Home({ go }) {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(val, name) => [`${f(val)} kg`, name === 'purchased' ? t('Walionunuliwa', 'Purchased') : t('Waliouzwa', 'Sold')]}
+                  formatter={(val, name, item) => [
+                    `${f(val)} kg`,
+                    (item?.dataKey === 'purchased' || name === 'purchased')
+                      ? t('Walionunuliwa', 'Purchased')
+                      : t('Waliouzwa', 'Sold'),
+                  ]}
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
                 />
                 <Bar dataKey="purchased" fill="#1d70f5" radius={[4, 4, 0, 0]} maxBarSize={22} />
@@ -853,7 +858,12 @@ export default function Home({ go }) {
                   <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} stroke="#cbd5e1" />
                   <YAxis tick={{ fontSize: 12, fill: '#64748b' }} stroke="#cbd5e1" />
                   <Tooltip
-                    formatter={(val, name) => [`${f(val)} kg`, name === 'purchased' ? t('Walionunuliwa', 'Purchased') : t('Waliouzwa Viwandani', 'Sold to Factories')]}
+                    formatter={(val, name, item) => [
+                      `${f(val)} kg`,
+                      (item?.dataKey === 'purchased' || name === 'purchased')
+                        ? t('Samaki Walionunuliwa', 'Fish Purchased')
+                        : t('Waliouzwa Viwandani', 'Sold to Factories'),
+                    ]}
                     contentStyle={{ backgroundColor: '#ffffff', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 12 }}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />

@@ -623,7 +623,7 @@ export default function Crew({ go }) {
               )}
             </div>
 
-            <div className="hidden md:block p-3 bg-slate-50/30">
+            <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
               <DataTable
                 data={filteredAssignments}
                 filterTitle={t('Vichujio vya Mabaharia', 'Filters')}
@@ -860,7 +860,7 @@ export default function Crew({ go }) {
               )}
             </div>
 
-            <div className="hidden md:block p-3 bg-slate-50/30">
+            <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
               <DataTable
                 data={filteredKibalua}
                 filterTitle={t('Vichujio vya Vibarua', 'Filters')}
@@ -913,7 +913,7 @@ export default function Crew({ go }) {
                     id: 'dailyRate',
                     header: t('Kiwango kwa Siku', 'Daily Rate'),
                     accessorKey: 'dailyRate',
-                    cell: ({ row }) => <span className="font-mono text-xs whitespace-nowrap">{tzs(row.original.dailyRate)}/siku</span>,
+                    cell: ({ row }) => <span className="font-mono text-xs">{tzs(row.original.dailyRate)}/siku</span>,
                   },
                   {
                     id: 'gross',
@@ -1406,7 +1406,7 @@ export default function Crew({ go }) {
                               nida: c.nida,
                             })
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition cursor-pointer"
                         >
                           {t('Fungua Akaunti', 'Account')} <ChevronRight size={12} />
                         </button>

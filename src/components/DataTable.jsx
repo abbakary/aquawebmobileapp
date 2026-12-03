@@ -50,12 +50,12 @@ export function TableCode({ children, onClick, className = '' }) {
 
 export function TableStack({ title, sub, mono = false, className = '' }) {
   return (
-    <div className={`flex flex-col leading-snug ${className}`}>
-      <span className={`text-[13px] font-medium text-slate-900 break-words ${mono ? 'font-mono tabular-nums' : ''}`}>
+    <div className={`flex flex-col leading-snug min-w-0 ${className}`}>
+      <span className={`text-[12.5px] font-medium text-slate-900 break-words ${mono ? 'font-mono tabular-nums' : ''}`}>
         {title ?? '—'}
       </span>
       {sub != null && sub !== '' && (
-        <span className="text-[11.5px] text-slate-400 break-words mt-0.5">
+        <span className="text-[11px] text-slate-400 break-words mt-0.5">
           {sub}
         </span>
       )}
@@ -71,9 +71,9 @@ export function TableViewBtn({ onClick, label }) {
         e.stopPropagation()
         onClick?.(e)
       }}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-xs font-medium shadow-2xs transition cursor-pointer whitespace-nowrap"
+      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-[11.5px] font-medium shadow-2xs transition cursor-pointer whitespace-nowrap"
     >
-      <Eye size={13} className="text-slate-600 shrink-0" />
+      <Eye size={12} className="text-slate-600 shrink-0" />
       <span>{label || dtT('Angalia', 'View')}</span>
     </button>
   )
@@ -207,7 +207,7 @@ export default function DataTable({
       id: '__select__',
       enableSorting: false,
       enableGlobalFilter: false,
-      meta: { isSelect: true, thClassName: 'w-11 text-center', tdClassName: 'w-11 text-center' },
+      meta: { isSelect: true, thClassName: 'w-7 px-1 text-center', tdClassName: 'w-7 px-1 text-center' },
       header: ({ table }) => (
         <div className="flex items-center justify-center">
           <CircularCheckbox
@@ -293,7 +293,7 @@ export default function DataTable({
   const endRow = Math.min(filteredCount, (pageIndex + 1) * pageSize)
 
   return (
-    <div className={`flex flex-col gap-3 ${className}`}>
+    <div className={`flex flex-col gap-3 min-w-0 max-w-full ${className}`}>
       {/* Top Filters Card matching reference UI */}
       {showFilters && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
@@ -335,7 +335,7 @@ export default function DataTable({
 
           <div className="flex flex-wrap items-center gap-2.5 mt-3">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[210px]">
+            <div className="relative flex-1 min-w-[180px]">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
@@ -443,9 +443,9 @@ export default function DataTable({
       )}
 
       {/* Main TanStack Table Card */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-        <div className="w-full overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px]">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs min-w-0 max-w-full">
+        <div className="w-full max-w-full overflow-x-hidden">
+          <table className="w-full max-w-full border-collapse text-left text-[12.5px] table-auto">
             <thead>
               {table.getHeaderGroups().map(headerGroup => (
                 <tr key={headerGroup.id} className="bg-slate-50/80 border-b border-slate-200">
@@ -463,7 +463,7 @@ export default function DataTable({
                     return (
                       <th
                         key={header.id}
-                        className={`px-3.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap select-none ${
+                        className={`px-1.5 py-2 text-[10px] font-semibold uppercase tracking-normal text-slate-500 whitespace-normal leading-tight select-none ${
                           meta.align === 'right' ? 'text-right' : meta.align === 'center' ? 'text-center' : 'text-left'
                         } ${meta.thClassName || ''}`}
                       >
@@ -471,17 +471,17 @@ export default function DataTable({
                           <button
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
-                            className={`inline-flex items-center gap-1.5 bg-transparent border-0 p-0 font-semibold uppercase tracking-wider text-[11px] cursor-pointer transition ${
+                            className={`inline-flex items-center gap-0.5 bg-transparent border-0 p-0 font-semibold uppercase tracking-normal text-[10px] leading-tight cursor-pointer transition ${
                               sorted ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
                             } ${alignClass} w-full`}
                           >
                             <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
                             {sorted === 'asc' ? (
-                              <ArrowUp size={12} className="text-[#2563eb] shrink-0" />
+                              <ArrowUp size={11} className="text-[#2563eb] shrink-0" />
                             ) : sorted === 'desc' ? (
-                              <ArrowDown size={12} className="text-[#2563eb] shrink-0" />
+                              <ArrowDown size={11} className="text-[#2563eb] shrink-0" />
                             ) : (
-                              <ArrowUpDown size={12} className="text-slate-400/80 shrink-0" />
+                              <ArrowUpDown size={11} className="text-slate-400/80 shrink-0" />
                             )}
                           </button>
                         ) : (
@@ -522,9 +522,9 @@ export default function DataTable({
                         return (
                           <td
                             key={cell.id}
-                            className={`px-3.5 ${compact ? 'py-2.5' : 'py-3'} text-slate-700 align-middle ${
+                            className={`px-1.5 ${compact ? 'py-1.5' : 'py-2'} text-[12px] text-slate-700 align-middle break-words ${
                               meta.align === 'right' ? 'text-right' : meta.align === 'center' ? 'text-center' : 'text-left'
-                            } ${meta.nowrap ? 'whitespace-nowrap' : ''} ${meta.tdClassName || ''}`}
+                            } ${meta.nowrap ? 'xl:whitespace-nowrap' : ''} ${meta.tdClassName || ''}`}
                           >
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </td>

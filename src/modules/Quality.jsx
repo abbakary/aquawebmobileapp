@@ -392,7 +392,7 @@ export default function Quality() {
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden md:block p-3 bg-slate-50/30">
+        <div className="hidden md:block p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             data={done}
             filterTitle={t('Vichujio vya Ukaguzi', 'Filters')}

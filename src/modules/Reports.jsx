@@ -310,7 +310,12 @@ export default function Reports() {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(val, name) => [`${f(val)} kg`, name === 'purchased' ? t('Walionunuliwa', 'Purchased') : t('Waliouzwa', 'Sold')]}
+                  formatter={(val, name, item) => [
+                    `${f(val)} kg`,
+                    (item?.dataKey === 'purchased' || name === 'purchased')
+                      ? t('Walionunuliwa', 'Purchased')
+                      : t('Waliouzwa', 'Sold'),
+                  ]}
                   contentStyle={{ backgroundColor: '#fff', borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
                 />
                 <Bar dataKey="purchased" fill="#1d70f5" radius={[4, 4, 0, 0]} maxBarSize={24} />
@@ -463,7 +468,7 @@ export default function Reports() {
             <FileSpreadsheet size={14} /> {t('Pakua Jedwali (CSV)', 'Download spreadsheet')}
           </button>
         </div>
-        <div className="p-3 bg-slate-50/30">
+        <div className="p-1.5 bg-slate-50/30 min-w-0">
           <DataTable
             key={tab}
             data={rows.map((cells, _idx) => ({ _idx, _cells: cells }))}
@@ -510,7 +515,7 @@ export default function Reports() {
                   {footers.map((foot, fIdx) => (
                     <td
                       key={fIdx}
-                      className={`font-mono text-slate-900 py-3 px-3 ${fIdx >= 4 && fIdx <= 6 ? 'text-right tabular-nums' : ''}`}
+                      className={`font-mono text-slate-900 py-2.5 px-1.5 ${fIdx >= 4 && fIdx <= 6 ? 'text-right tabular-nums' : ''}`}
                     >
                       {foot}
                     </td>

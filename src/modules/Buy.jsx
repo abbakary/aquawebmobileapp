@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Plus,
   Search,
@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Ship,
   User,
+  UserPlus,
+  Users,
   Check,
   Edit3
 } from 'lucide-react'
@@ -62,6 +64,7 @@ const init = {
 }
 
 const emptySup = { name: '', phone: '', site: '', cat: 'Individual Fisherman', boat: '' }
+const emptyCaptain = { name: '', phone: '', position: 'Captain' }
 
 export default function Buy() {
   const { s, a, t, spLabel, gradeLabel } = useS()
@@ -75,6 +78,9 @@ export default function Buy() {
   const [filterSp, setFilterSp] = useState('All')
   const [addingSup, setAddingSup] = useState(false)
   const [newSup, setNewSup] = useState(emptySup)
+  const [captainMode, setCaptainMode] = useState('existing')
+  const [newCaptain, setNewCaptain] = useState(emptyCaptain)
+  const [savingCaptain, setSavingCaptain] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveErr, setSaveErr] = useState(null)
 
@@ -83,6 +89,8 @@ export default function Buy() {
     setStep(0)
     setAddingSup(false)
     setNewSup(emptySup)
+    setCaptainMode('existing')
+    setNewCaptain(emptyCaptain)
     setSaveErr(null)
     setOpen(true)
   }
@@ -115,8 +123,85 @@ export default function Buy() {
   const paidNow = isCompany ? requestedPaid : Math.min(Math.max(0, requestedPaid), netEarnings)
   const outstanding = isCompany ? 0 : Math.max(0, netEarnings - paidNow)
   const payStatus = isCompany ? 'internal_catch' : payStatusOf(netEarnings, paidNow)
+  const activeCompanyBoatId = d.boatId || s.boats?.[0]?.id || ''
+  const activeCompanyBoat = (s.boats || []).find(b => b.id === activeCompanyBoatId) || null
+
+  const captainOptions = useMemo(() => {
+    const seen = new Set()
+    const boatCrew = []
+    const otherPeople = []
+
+    const pushOpt = (target, item) => {
+      const cleanName = String(item.name || '').trim()
+      if (!cleanName) return
+      const key = cleanName.toLowerCase()
+      if (seen.has(key)) return
+      seen.add(key)
+      target.push({
+        key: item.supId ? `sup:${item.supId}` : `name:${key}`,
+        supId: item.supId || '',
+        name: cleanName,
+        phone: item.phone || '',
+        role: item.role || '',
+      })
+    }
+
+    if (activeCompanyBoat?.captain) {
+      pushOpt(boatCrew, {
+        supId: activeCompanyBoat.captainId || '',
+        name: activeCompanyBoat.captain,
+        phone: activeCompanyBoat.captainPhone || '',
+        role: 'Captain',
+      })
+    }
+
+    ;(s.boatCrewAssignments || [])
+      .filter(c => c.boatId === activeCompanyBoatId && c.status !== 'Ended')
+      .forEach(c => {
+        pushOpt(boatCrew, {
+          supId: c.supId || '',
+          name: c.fishermanName,
+          phone: c.phone || '',
+          role: c.position || 'Crew',
+        })
+      })
+
+    ;(s.boats || []).forEach(b => {
+      if (b.captain) {
+        pushOpt(otherPeople, {
+          supId: b.captainId || '',
+          name: b.captain,
+          phone: b.captainPhone || '',
+          role: `${b.code || b.name} Captain`,
+        })
+      }
+    })
+
+    ;(s.suppliers || [])
+      .filter(x => x.id !== 'sup_internal_fleet')
+      .forEach(x => {
+        pushOpt(otherPeople, {
+          supId: x.id,
+          name: x.name,
+          phone: x.phone || '',
+          role: x.cat || 'Fisherman',
+        })
+      })
+
+    return { boatCrew, otherPeople, all: [...boatCrew, ...otherPeople] }
+  }, [activeCompanyBoat, activeCompanyBoatId, s.boatCrewAssignments, s.boats, s.suppliers])
+
+  const selectedCaptainOpt = captainOptions.all.find(
+    o => (d.fishermanId && o.supId && o.supId === d.fishermanId) ||
+      (d.fishermanName && o.name.toLowerCase() === d.fishermanName.trim().toLowerCase())
+  ) || null
+
+  const hasValidCaptain = captainMode === 'new'
+    ? !!newCaptain.name.trim()
+    : !!(d.fishermanName && d.fishermanName.trim())
+
   const okStep1 = isCompany
-    ? (!!(d.boatId || (s.boats && s.boats.length > 0)) && +d.price > 0)
+    ? (!!(d.boatId || (s.boats && s.boats.length > 0)) && hasValidCaptain && +d.price > 0)
     : (!!sup && !addingSup && +d.price > 0)
   const okWeigh = +d.kg > 0 && !(d.manual && (!d.when || d.when > nowL()))
   const canSave = okStep1 && okWeigh && (isCompany || d.payMode !== 'partial' || (+d.paid > 0 && +d.paid <= netEarnings))
@@ -133,6 +218,53 @@ export default function Buy() {
     setD(prev => ({ ...prev, sup: id }))
     setAddingSup(false)
     setNewSup(emptySup)
+  }
+
+  const registerCaptain = async () => {
+    const cleanName = newCaptain.name.trim()
+    if (!cleanName || savingCaptain) return null
+    setSavingCaptain(true)
+    try {
+      const boatObj = activeCompanyBoat
+      const boatLabel = boatObj ? `${boatObj.code || boatObj.regNo || ''} · ${boatObj.name}`.trim() : ''
+      const siteVal = (d.site && d.site.trim()) || boatObj?.landingSite || SITES[0]
+      const newSupId = await a.addSup({
+        name: cleanName,
+        phone: newCaptain.phone.trim(),
+        site: siteVal,
+        cat: 'Individual Fisherman',
+        source_type: 'internal',
+        boat: boatLabel,
+      })
+      if (boatObj?.id && typeof a.assignBoatCrew === 'function') {
+        await a.assignBoatCrew({
+          boatId: boatObj.id,
+          boatReg: boatObj.regNo || boatObj.code || '',
+          boatName: boatObj.name || '',
+          supId: newSupId || '',
+          fishermanName: cleanName,
+          position: newCaptain.position || 'Captain',
+          accountType: 'Permanent',
+          phone: newCaptain.phone.trim(),
+          startDate: today(),
+        })
+      }
+      setD(prev => ({ ...prev, fishermanId: newSupId || '', fishermanName: cleanName }))
+      setCaptainMode('existing')
+      setNewCaptain(emptyCaptain)
+      return { id: newSupId || '', name: cleanName }
+    } finally {
+      setSavingCaptain(false)
+    }
+  }
+
+  const handleStep1Next = async () => {
+    if (!okStep1 || savingCaptain) return
+    if (isCompany && captainMode === 'new') {
+      const created = await registerCaptain()
+      if (!created) return
+    }
+    setStep(1)
   }
 
   const save = async () => {
@@ -177,6 +309,8 @@ export default function Buy() {
       setD({ ...init, purchaseDate: today() })
       setAddingSup(false)
       setNewSup(emptySup)
+      setCaptainMode('existing')
+      setNewCaptain(emptyCaptain)
       if (savedBatch) setRc(savedBatch)
     } catch (err) {
       setSaveErr(err?.message || t('Hitilafu ya mtandao, jaribu tena', 'Network error — please try again'))
@@ -289,8 +423,8 @@ export default function Buy() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <Badge variant={row.status === 'paid' ? 'green' : row.status === 'partial' ? 'amber' : 'red'}>
                     {row.status === 'paid' ? t('Imelipwa', 'Paid') : row.status === 'partial' ? t('Kiasi', 'Partial') : t('Haijalipwa', 'Unpaid')}
                   </Badge>
@@ -421,7 +555,7 @@ export default function Buy() {
               header: t('Muda', 'Submitted'),
               accessorFn: b => atOf(b),
               cell: ({ row }) => (
-                <span className="text-xs text-slate-600 font-mono whitespace-nowrap">
+                <span className="text-[11.5px] text-slate-600 font-mono">
                   {fmtT(atOf(row.original))}
                 </span>
               ),
@@ -566,6 +700,8 @@ export default function Buy() {
             setStep(0)
             setAddingSup(false)
             setNewSup(emptySup)
+            setCaptainMode('existing')
+            setNewCaptain(emptyCaptain)
           }}
           maxWidth="max-w-2xl"
         >
@@ -579,7 +715,11 @@ export default function Buy() {
                   key={st.key}
                   type="button"
                   onClick={() => {
-                    if (done || (idx === 1 && okStep1) || (idx === 2 && okStep1 && okWeigh) || (idx === 3 && okStep1 && okWeigh)) {
+                    if (done) {
+                      setStep(idx)
+                    } else if (idx === 1 && okStep1) {
+                      handleStep1Next()
+                    } else if ((idx === 2 || idx === 3) && okStep1 && okWeigh && !(isCompany && captainMode === 'new')) {
                       setStep(idx)
                     }
                   }}
@@ -617,11 +757,16 @@ export default function Buy() {
                   type="button"
                   onClick={() => {
                     const firstBoat = s.boats?.[0]
+                    const nextBoatId = d.boatId || firstBoat?.id || ''
+                    const boatObj = (s.boats || []).find(b => b.id === nextBoatId) || firstBoat
+                    setCaptainMode('existing')
                     setD(prev => ({
                       ...prev,
                       sourceType: 'company_managed',
-                      boatId: prev.boatId || firstBoat?.id || '',
-                      fishermanName: prev.fishermanName || firstBoat?.captain || '',
+                      boatId: nextBoatId,
+                      fishermanId: prev.fishermanId || boatObj?.captainId || '',
+                      fishermanName: prev.fishermanName || boatObj?.captain || '',
+                      site: prev.site || boatObj?.landingSite || '',
                     }))
                   }}
                   className={`p-2.5 rounded-xl border text-left flex items-start gap-2 transition ${
@@ -657,7 +802,13 @@ export default function Buy() {
                       onChange={e => {
                         const bid = e.target.value
                         const bObj = s.boats?.find(b => b.id === bid)
-                        setD(prev => ({ ...prev, boatId: bid, fishermanName: bObj?.captain || prev.fishermanName }))
+                        setD(prev => ({
+                          ...prev,
+                          boatId: bid,
+                          fishermanId: bObj?.captainId || '',
+                          fishermanName: bObj?.captain || prev.fishermanName,
+                          site: bObj?.landingSite || prev.site,
+                        }))
                       }}
                       className="input-field"
                     >
@@ -665,15 +816,169 @@ export default function Buy() {
                       {(s.boats || []).map(b => <option key={b.id} value={b.id}>{b.name} ({b.code || b.regNo || 'Boat'})</option>)}
                     </select>
                   </Field>
-                  <Field label={t('Nahodha / Mvuvi', 'Captain / Crew Leader')}>
-                    <input
-                      type="text"
-                      value={d.fishermanName}
-                      onChange={e => setD({ ...d, fishermanName: e.target.value })}
-                      placeholder={t('Jina la nahodha', 'Captain name')}
-                      className="input-field"
-                    />
+
+                  <Field
+                    label={t('Nahodha / Mvuvi *', 'Captain / Fisherman *')}
+                    hint={
+                      <div className="inline-flex items-center bg-white border border-blue-200 rounded-lg p-0.5 shadow-2xs">
+                        <button
+                          type="button"
+                          onClick={() => setCaptainMode('existing')}
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold transition inline-flex items-center gap-1 ${
+                            captainMode === 'existing'
+                              ? 'bg-[#052d56] text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Users size={11} />
+                          {t('Aliyepo', 'Existing')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCaptainMode('new')
+                            setNewCaptain(prev => ({ ...prev, name: '' }))
+                          }}
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold transition inline-flex items-center gap-1 ${
+                            captainMode === 'new'
+                              ? 'bg-emerald-600 text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <UserPlus size={11} />
+                          {t('+ Mpya', '+ New')}
+                        </button>
+                      </div>
+                    }
+                  >
+                    {captainMode === 'existing' ? (
+                      <div className="space-y-1">
+                        <select
+                          value={selectedCaptainOpt?.key || (d.fishermanName ? `__custom:${d.fishermanName}` : '')}
+                          onChange={e => {
+                            const val = e.target.value
+                            if (val === '__new__') {
+                              setCaptainMode('new')
+                              setNewCaptain(prev => ({ ...prev, name: '' }))
+                              return
+                            }
+                            const picked = captainOptions.all.find(o => o.key === val)
+                            if (picked) {
+                              setD(prev => ({
+                                ...prev,
+                                fishermanId: picked.supId || '',
+                                fishermanName: picked.name,
+                              }))
+                            }
+                          }}
+                          className="input-field font-semibold"
+                        >
+                          {!selectedCaptainOpt && !d.fishermanName && (
+                            <option value="">{t('-- Chagua Nahodha / Mvuvi --', '-- Select Captain / Fisherman --')}</option>
+                          )}
+                          {!selectedCaptainOpt && d.fishermanName && (
+                            <option value={`__custom:${d.fishermanName}`}>{d.fishermanName}</option>
+                          )}
+                          {captainOptions.boatCrew.length > 0 && (
+                            <optgroup label={t('Wahudumu wa Boti Hii', "This Boat's Crew & Captain")}>
+                              {captainOptions.boatCrew.map(opt => (
+                                <option key={opt.key} value={opt.key}>
+                                  {opt.name} · {opt.role}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {captainOptions.otherPeople.length > 0 && (
+                            <optgroup label={t('Manahodha & Wavuvi Wengine', 'Other Registered Captains & Fishers')}>
+                              {captainOptions.otherPeople.map(opt => (
+                                <option key={opt.key} value={opt.key}>
+                                  {opt.name}{opt.phone ? ` (${opt.phone})` : ''}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          <option value="__new__">+ {t('Sajili Nahodha / Mvuvi Mpya', 'Create New Captain / Fisherman')}</option>
+                        </select>
+                        {selectedCaptainOpt && (
+                          <span className="text-[10.5px] text-slate-600 block px-0.5">
+                            {selectedCaptainOpt.role}
+                            {selectedCaptainOpt.phone ? ` · ${selectedCaptainOpt.phone}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="px-2.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5">
+                          <UserPlus size={13} className="text-emerald-700 shrink-0" />
+                          {t('Jaza fomu ya usajili hapa chini', 'Fill quick registration below')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCaptainMode('existing')}
+                          className="text-[10.5px] font-bold text-[#052d56] hover:underline shrink-0"
+                        >
+                          {t('Ghairi', 'Cancel')}
+                        </button>
+                      </div>
+                    )}
                   </Field>
+
+                  {captainMode === 'new' && (
+                    <div className="sm:col-span-2 p-3.5 bg-white border border-emerald-200 rounded-xl flex flex-col gap-2.5 shadow-2xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <b className="text-xs text-emerald-950 inline-flex items-center gap-1.5">
+                          <UserPlus size={14} className="text-emerald-600" />
+                          {t('Sajili Nahodha / Mvuvi Mpya Papo Hapo', 'Quick Register Captain / Fisherman')}
+                        </b>
+                        <button
+                          type="button"
+                          onClick={() => setCaptainMode('existing')}
+                          className="text-[11px] font-bold text-slate-500 hover:text-slate-800"
+                        >
+                          {t('Tumia Aliyepo', 'Pick Existing')}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input
+                          type="text"
+                          value={newCaptain.name}
+                          onChange={e => setNewCaptain(prev => ({ ...prev, name: e.target.value }))}
+                          placeholder={t('Jina Kamili *', 'Full Name *')}
+                          className="input-field font-semibold"
+                        />
+                        <input
+                          type="tel"
+                          value={newCaptain.phone}
+                          onChange={e => setNewCaptain(prev => ({ ...prev, phone: e.target.value }))}
+                          placeholder={t('Simu (+255 7XX...)', 'Phone (+255 7XX...)')}
+                          className="input-field font-mono"
+                        />
+                        <select
+                          value={newCaptain.position}
+                          onChange={e => setNewCaptain(prev => ({ ...prev, position: e.target.value }))}
+                          className="input-field"
+                        >
+                          <option value="Captain">{t('Nahodha (Captain)', 'Captain')}</option>
+                          <option value="Crew">{t('Mvuvi / Baharia', 'Crew / Fisherman')}</option>
+                          <option value="Engine & Nets">{t('Fundi Injini & Nyavu', 'Engine & Nets')}</option>
+                          <option value="First Mate / Net Handler">{t('Msaidizi wa Nahodha', 'First Mate / Netsman')}</option>
+                        </select>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-slate-500">
+                          {t('Atahifadhiwa kwenye orodha ya wahudumu na kuunganishwa na boti hii.', 'Saved to crew & fishers directory and linked to this boat.')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={registerCaptain}
+                          disabled={!newCaptain.name.trim() || savingCaptain}
+                          className="btn-primary bg-emerald-600 hover:bg-emerald-700 text-xs py-1.5 px-3"
+                        >
+                          <Plus size={14} /> {savingCaptain ? t('Inahifadhi…', 'Saving…') : t('Hifadhi & Tumia', 'Save & Select')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -821,11 +1126,11 @@ export default function Buy() {
 
               <button
                 type="button"
-                onClick={() => setStep(1)}
-                disabled={!okStep1}
+                onClick={handleStep1Next}
+                disabled={!okStep1 || savingCaptain}
                 className="btn-primary w-full justify-center py-3"
               >
-                {t('Inayofuata: Kupima Mizani', 'Next: Weighing')} <ArrowRight size={16} />
+                {savingCaptain ? t('Inahifadhi Nahodha…', 'Saving Captain…') : t('Inayofuata: Kupima Mizani', 'Next: Weighing')} <ArrowRight size={16} />
               </button>
             </div>
           )}
@@ -872,14 +1177,14 @@ export default function Buy() {
           {/* ── STEP 3: QUALITY CONTROL (Screen 7) ── */}
           {step === 2 && (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <FishPhoto sp={d.sp} size={40} />
-                  <div>
-                    <b className="text-sm font-extrabold text-slate-900 block">
+                  <div className="min-w-0">
+                    <b className="text-sm font-extrabold text-slate-900 block break-words">
                       {spLabel(d.sp)} - {f(d.kg)} kg
                     </b>
-                    <span className="text-[11px] text-slate-500">{d.site || sx?.site || SITES[0]}</span>
+                    <span className="text-[11px] text-slate-500 block break-words">{d.site || sx?.site || SITES[0]}</span>
                   </div>
                 </div>
                 <Badge variant="blue">{tzs(total)}</Badge>
@@ -908,7 +1213,7 @@ export default function Buy() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="text-xs font-bold text-slate-700">
                     {t('Orodha ya Ukaguzi wa Ubora', 'Quality Checklist')}
                   </label>
@@ -989,31 +1294,33 @@ export default function Buy() {
                 <b className="text-sm text-slate-900 block pb-1 border-b border-slate-200">
                   {t('Muhtasari wa Manunuzi', 'Purchase Summary')}
                 </b>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">{t('Namba ya Manunuzi', 'Purchase No.')}</span>
-                  <b className="font-mono text-slate-900">PUR-{String(s.batches.length + 1).padStart(6, '0')}</b>
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 shrink-0">{t('Namba ya Manunuzi', 'Purchase No.')}</span>
+                  <b className="font-mono text-slate-900 text-right break-words min-w-0">PUR-{String(s.batches.length + 1).padStart(6, '0')}</b>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">{t('Msambazaji', 'Supplier')}</span>
-                  <b className="text-slate-900">
-                    {isCompany ? (s.boats?.find(b => b.id === d.boatId)?.name || 'Company Boat') : (sx?.name || '-')}
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 shrink-0">{isCompany ? t('Boti & Nahodha', 'Boat & Captain') : t('Msambazaji', 'Supplier')}</span>
+                  <b className="text-slate-900 text-right break-words min-w-0">
+                    {isCompany
+                      ? `${s.boats?.find(b => b.id === d.boatId)?.name || 'Company Boat'}${d.fishermanName ? ` · ${d.fishermanName}` : ''}`
+                      : (sx?.name || '-')}
                   </b>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">{t('Aina ya Samaki', 'Species')}</span>
-                  <b className="text-slate-900">{spLabel(d.sp)} ({t('Daraja', 'Grade')}: {gradeLabel(d.grade)})</b>
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 shrink-0">{t('Aina ya Samaki', 'Species')}</span>
+                  <b className="text-slate-900 text-right break-words min-w-0">{spLabel(d.sp)} ({t('Daraja', 'Grade')}: {gradeLabel(d.grade)})</b>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">{t('Uzito', 'Quantity')}</span>
-                  <b className="font-mono text-slate-900">{f(d.kg)} kg</b>
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 shrink-0">{t('Uzito', 'Quantity')}</span>
+                  <b className="font-mono text-slate-900 text-right">{f(d.kg)} kg</b>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">{t('Bei / kg', 'Price / kg')}</span>
-                  <b className="font-mono text-slate-900">{tzs(d.price)}</b>
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 shrink-0">{t('Bei / kg', 'Price / kg')}</span>
+                  <b className="font-mono text-slate-900 text-right">{tzs(d.price)}</b>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200 text-sm font-extrabold text-slate-900">
+                <div className="flex justify-between gap-3 pt-2 border-t border-slate-200 text-sm font-extrabold text-slate-900">
                   <span>{t('Jumla', 'Total')}</span>
-                  <span className="font-mono">{tzs(total)}</span>
+                  <span className="font-mono text-right">{tzs(total)}</span>
                 </div>
               </div>
 
